@@ -80,8 +80,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:9px 8px;b
 .grp small{color:var(--nv);font-weight:700;font-size:.7em}.grp div{display:flex;flex-wrap:wrap;gap:.2em}
 .nv button{padding:0;width:2.1em;height:1.6em;font-size:.62em;background:var(--rd);color:#fff;border:0;border-radius:2px;font-weight:700;box-shadow:none;text-transform:none}
 .nv button:hover{filter:brightness(1.1)}
-.nv button.dn{background:var(--ok)}.nv button.cur{outline:2px solid var(--g);outline-offset:1px}
-.ft{display:flex;justify-content:center;gap:.6em}.ft button{padding:.5em 1.2em;font-size:.8em;min-width:6em}.ft button.bk{background:#64b5f6}.ft button.bk:hover{background:#42a5f5}
+.nv button.dn{background:var(--ok)}.nv button.rg{background:#f5a623;color:#222}.nv button.cur{outline:2px solid var(--g);outline-offset:1px}
+.ft{display:flex;justify-content:center;gap:.6em}.ft button{padding:.5em 1.2em;font-size:.8em;min-width:6em}.ft button.bk{background:#64b5f6}.ft button.bk:hover{background:#42a5f5}.ft button.rg{background:#f5a623;color:#222}.ft button.rg:hover{background:#e69510}.ft button.rg.on{background:#e65100;color:#fff}
 .tabs2{display:none;gap:.4em}.tabs2 button{flex:1;padding:.4em .2em;font-size:.75em;background:#fff;color:var(--tx);border:1px solid var(--ln);box-shadow:none}.tabs2 button.on{background:var(--g);color:#fff;border-color:var(--g)}
 .big{font:700 40px Roboto,sans-serif;color:var(--g)}
 .res{display:grid;grid-template-columns:repeat(3,1fr);gap:.7em;margin:.6em 0}.res>div{background:#fff;border:1px solid #e6e6ee;border-radius:4px;padding:.7em;text-align:center;box-shadow:0 1px 3px rgba(40,40,90,.12)}
@@ -232,15 +232,16 @@ function paint0(){const{qs,i,a,s}=T,q=qs[i],L='ABCDE';
  const cnt=g=>{let c=0;for(let n=g[1];n<Math.min(g[2],qs.length);n++)if(a[n])c++;return c+'/'+(Math.min(g[2],qs.length)-g[1])};
  const dj=Object.values(a).filter(Boolean).length,FULL={twk:'Tes Wawasan Kebangsaan',tiu:'Tes Intelegensia Umum',tkp:'Tes Karakteristik Pribadi'};
  $('#test').innerHTML=`<div class="stage"><div class="bar"><img src="${BANNER}" alt=""><div class="ht"><b>COMPUTER ASSISTED TEST</b><span>SAHWAHITA</span></div><div class="stats"><div><small>Batas Waktu</small><b>${s.dur}</b></div><div><small>Jumlah Soal</small><b>${qs.length}</b></div><div class="g"><small>Dijawab</small><b>${dj}</b></div><div class="r"><small>Belum Dijawab</small><b>${qs.length-dj}</b></div><button class="fin" onclick="if(confirm('Selesaikan ujian sekarang?'))finish()">Selesai Ujian</button></div><span class="tm" id="tm">${fmt(T.end-Date.now())}</span>${fsOK?`<button class="fs" onclick="toggleFS()" title="Layar penuh / keluar layar penuh"><svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>`:''}</div>
- <div class="info"><div><small>Nama Peserta</small>${esc(T.nm)}</div><div><small>Sesi Ujian</small>${esc(s.name)}</div><div><small>Jenis Tes</small>${FULL[subOf(i)]||''} - ${NM[subOf(i)]}</div><div class="lgd">Hijau : Dijawab, Merah : Belum Dijawab</div></div>
+ <div class="info"><div><small>Nama Peserta</small>${esc(T.nm)}</div><div><small>Sesi Ujian</small>${esc(s.name)}</div><div><small>Jenis Tes</small>${FULL[subOf(i)]||''} - ${NM[subOf(i)]}</div><div class="lgd">Hijau : Dijawab, Kuning : Ragu-ragu, Merah : Belum Dijawab</div></div>
  <div class="qa2"><div class="qp"><div class="sn">Soal No. ${i+1}</div><div class="qt">${stemHtml(q.q)}</div></div>
  <div class="qo">${L.split('').filter(c=>q.o[c]!=null).map(c=>`<button class="op ${a[i]===c?'sel':''}" onclick="pick('${c}')"><i>${c}</i><span>${rich(String(q.o[c]).replace(PRE,''))}</span></button>`).join('')}</div></div>
- <div class="ft"><button class="bk" onclick="go(${i-1})" ${i?'':'disabled'}>Sebelumnya</button><button onclick="go(${i+1})" ${i<qs.length-1?'':'disabled'}>Simpan dan Lanjutkan</button></div>
+ <div class="ft"><button class="rg ${(T.r||{})[i]?'on':''}" onclick="rag()">Ragu-ragu${(T.r||{})[i]?' ✓':''}</button><button class="bk" onclick="go(${i-1})" ${i?'':'disabled'}>Sebelumnya</button><button onclick="go(${i+1})" ${i<qs.length-1?'':'disabled'}>Simpan dan Lanjutkan</button></div>
  ${groups.length>1?`<div class="tabs2">${groups.map((g,k)=>`<button class="${k===T.tab?'on':''}" onclick="T.tab=${k};paint()">${g[0]} ${cnt(g)}</button>`).join('')}</div>`:''}
- <div class="nv">${groups.map((g,k)=>`<div class="grp ${k===T.tab?'on':''}"><small>${g[0]} ${cnt(g)}</small><div>${qs.slice(g[1],Math.min(g[2],qs.length)).map((_,j)=>{const n=g[1]+j;return`<button class="${a[n]?'dn':''} ${n===i?'cur':''}" onclick="go(${n})">${n+1}</button>`}).join('')}</div></div>`).join('')}</div></div>`}
+ <div class="nv">${groups.map((g,k)=>`<div class="grp ${k===T.tab?'on':''}"><small>${g[0]} ${cnt(g)}</small><div>${qs.slice(g[1],Math.min(g[2],qs.length)).map((_,j)=>{const n=g[1]+j;return`<button class="${a[n]?'dn':''} ${(T.r||{})[n]?'rg':''} ${n===i?'cur':''}" onclick="go(${n})">${n+1}</button>`}).join('')}</div></div>`).join('')}</div></div>`}
 const PRE=/^\s*poin\s*[1-5]\s*[\u2014\u2013-]\s*/i;
 /* opsi yang diawali "(Poin N)" / "Poin N" = baris pembahasan yang salah terbaca sebagai opsi */
 const OPT_BAD=/^\s*[\[(]?\s*poin\s*[1-5]\b/i,badQ=x=>Object.values((x&&x.o)||{}).some(v=>OPT_BAD.test(String(v)));
+const rag=()=>{T.r=T.r||{};T.r[T.i]=!T.r[T.i];paint()};
 const pick=c=>{T.a[T.i]=c;paint();clearTimeout(pingTo);pingTo=setTimeout(()=>{if(T&&!T.done&&T.s.aid)sb.rpc('ping_exam',{p_aid:T.s.aid,p_ans:T.a}).then(r=>{if(r&&r.error)console.warn('ping_exam',r.error.message)},()=>{})},800)},go=n=>{T.i=n;T.tab=null;paint()};
 async function finish(){if(!T||T.busy||T.done)return;T.busy=true;clearInterval(tick);clearInterval(pinger);clearTimeout(pingTo);
  $('#test').innerHTML='<div class="stage">'+HDR()+'<div class="qa" style="display:flex;align-items:center;justify-content:center"><h2>Mengirim jawaban...</h2></div></div>';
