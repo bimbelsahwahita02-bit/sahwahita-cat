@@ -444,6 +444,7 @@ async function clearLive(id){if(!confirm('Kosongkan daftar livescore sesi ini? R
 
 /* ================= TRY OUT SKD NASIONAL (pendaftaran terpisah, tanpa akun) ================= */
 const NQ=new URLSearchParams(location.search).get('nasional');
+const WA_G='https://chat.whatsapp.com/CtDV1m8hW7s5tSLOletT1b?s=cl&p=a&iam=2',WA_C='https://whatsapp.com/channel/0029Vb63sIAKwqSXlMwHFw3M';
 const NLURL=c=>location.origin+location.pathname+'?nasional='+c;
 let nasEd=null,nasSel=null,NPL={},NI=null,NROWS=[],NEV=null,NF={q:'',s:''};
 const nerr=m=>{const e=$('#ne');if(e)e.textContent=m};
@@ -456,15 +457,25 @@ const waNorm=p=>{let w=String(p||'').replace(/\D/g,'');if(w[0]==='0')w='62'+w.sl
 
 /* ---------- halaman publik pendaftaran ---------- */
 function nasRegHtml(d){
+  d=Object.assign({},d,{wa_group:d.wa_group||WA_G,channel:d.channel||WA_C});
   if(d.reg==='belum')return`<div class="fail">Pendaftaran belum dibuka. Dibuka ${fD(d.reg_open_at)}, pukul ${fT(d.reg_open_at)}.</div>`;
   if(d.reg==='penuh')return'<div class="fail">Mohon maaf, kuota peserta sudah penuh.</div>';
   if(d.reg==='tutup')return'<div class="fail">Pendaftaran Try Out ini sudah ditutup.</div>';
-  return`<label>Nama lengkap *</label><input id="nrn" autocomplete="name" maxlength="100">
+  const need=!!(d.wa_group||d.channel);NJ={g:!d.wa_group,c:!d.channel};
+  const syarat=need?`<div style="background:#f3f2ff;border:1px solid var(--ln);border-radius:4px;padding:12px 14px;margin-bottom:14px"><b>Syarat sebelum mendaftar</b>
+  <p style="margin:6px 0 10px">Bergabunglah dulu ke ${d.wa_group&&d.channel?'grup WhatsApp dan channel':d.wa_group?'grup WhatsApp':'channel'} SAHWAHITA untuk mendapat info jadwal, pengumuman, dan pembahasan. Klik tombol di bawah, lalu centang pernyataan agar form pendaftaran terbuka.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">${d.wa_group?'<button class="s" id="njg" onclick="nasJoin(\'g\')">Gabung Grup WhatsApp</button>':''}${d.channel?'<button class="s" id="njc" onclick="nasJoin(\'c\')">Gabung Channel SAHWAHITA</button>':''}</div>
+  <label class="ck"><input type="checkbox" id="nck" disabled onchange="nasGate()">Saya sudah bergabung ke ${d.wa_group&&d.channel?'grup WhatsApp dan channel':d.wa_group?'grup WhatsApp':'channel'} SAHWAHITA</label></div>`:'';
+  return syarat+`<fieldset id="nfs" style="border:0;padding:0;margin:0;min-width:0"${need?' disabled':''}><label>Nama lengkap *</label><input id="nrn" autocomplete="name" maxlength="100">
   <label>Email aktif *</label><input id="nre" type="email" autocomplete="email" autocapitalize="none" maxlength="120">
   <label>Nomor WhatsApp *</label><input id="nrw" type="tel" autocomplete="tel" placeholder="08xxxxxxxxxx" maxlength="20">
   <label>Kota / daerah asal</label><input id="nrk" maxlength="80">
   <label>Instansi / formasi yang dituju</label><input id="nri" maxlength="120">
-  <div class="err" id="ne"></div><button id="nrb" onclick="nasReg()">Daftar Sekarang</button>`}
+  <div class="err" id="ne"></div><button id="nrb" onclick="nasReg()">Daftar Sekarang</button></fieldset>`}
+let NJ={g:true,c:true};
+function nasJoin(k){const u=k==='g'?(NI.wa_group||WA_G):(NI.channel||WA_C);if(!/^https?:\/\//i.test(u||''))return alert('Link belum tersedia. Hubungi admin.');
+  window.open(u,'_blank','noopener');NJ[k]=true;const b=$(k==='g'?'#njg':'#njc');if(b)b.textContent='✓ '+b.textContent.replace(/^✓ /,'');nasGate()}
+function nasGate(){const c=$('#nck'),f=$('#nfs');if(!c||!f)return;c.disabled=!(NJ.g&&NJ.c);if(c.disabled)c.checked=false;f.disabled=!c.checked}
 const regDone=r=>r.status==='disetujui'
   ?`<div style="text-align:center"><h3 class="pass" style="margin:4px 0 8px">Pendaftaran berhasil</h3><p>Halo <b>${esc(r.nama)}</b>, pendaftaran Anda sudah disetujui. Kode peserta Anda:</p><div class="kode">${esc(r.kode)}</div><p><button onclick="copyTxt('${esc(r.kode)}')">Salin kode</button></p><p><small>Simpan kode ini baik-baik, dipakai untuk masuk ujian. Jika lupa, gunakan "Cek status pendaftaran" dengan nomor WhatsApp dan email yang Anda daftarkan.</small></p></div>`
   :`<div style="text-align:center"><h3 class="pass" style="margin:4px 0 8px">Pendaftaran berhasil</h3><p>Halo <b>${esc(r.nama)}</b>, data Anda sudah kami terima dan sedang menunggu persetujuan admin.</p><p><small>Setelah disetujui, buka lagi halaman ini lalu klik "Cek status pendaftaran" (nomor WhatsApp + email yang Anda daftarkan) untuk melihat kode peserta.</small></p></div>`;
@@ -553,7 +564,12 @@ async function nasAdminHtml(){
    <div><label>Pendaftaran ditutup (opsional)</label><input id="ne_rc" type="datetime-local" value="${e?dtl(e.reg_close_at):''}"></div>
    <div><label>Kuota peserta (kosong = tanpa batas)</label><input id="ne_k" type="number" min="1" value="${e&&e.kuota?e.kuota:''}"></div>
    <div><label>Persetujuan pendaftar</label><select id="ne_a"><option value="manual"${!e||e.approval==='manual'?' selected':''}>Disetujui admin dulu</option><option value="otomatis"${e&&e.approval==='otomatis'?' selected':''}>Otomatis (kode langsung muncul)</option></select></div></div>
-  <b style="display:block;margin-top:6px">Passing grade Try Out ini</b>
+  <b style="display:block;margin-top:6px">Syarat sebelum daftar (opsional)</b>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:6px">
+   <div><label>Link grup WhatsApp SAHWAHITA</label><input id="ne_wg" value="${esc(e?(e.wa_group||''):WA_G)}" placeholder="https://chat.whatsapp.com/..." autocapitalize="none" spellcheck="false"></div>
+   <div><label>Link channel SAHWAHITA</label><input id="ne_ch" value="${esc(e?(e.channel||''):WA_C)}" placeholder="https://whatsapp.com/channel/..." autocapitalize="none" spellcheck="false"></div></div>
+  <small style="color:var(--mu)">Bila diisi, peserta harus membuka link tersebut dan mencentang pernyataan sudah bergabung sebelum form pendaftaran terbuka. Kosongkan bila tidak diwajibkan.</small>
+  <b style="display:block;margin-top:10px">Passing grade Try Out ini</b>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:6px">
    <div><label>TWK</label><input id="ne_g1" type="number" value="${e?e.pg_twk:65}"></div><div><label>TIU</label><input id="ne_g2" type="number" value="${e?e.pg_tiu:80}"></div><div><label>TKP</label><input id="ne_g3" type="number" value="${e?e.pg_tkp:166}"></div></div>
   <label class="ck"><input type="checkbox" id="ne_rv"${!e||e.show_review?' checked':''}>Peserta boleh melihat jawaban benar dan pembahasan setelah selesai</label>
@@ -592,11 +608,13 @@ async function nasSave(){const g=id=>$(id).value.trim(),n=g('#ne_n'),sl=g('#ne_s
   const d=$('#ne_d').value,m=$('#ne_jm').value,t=$('#ne_js').value;
   if((m||t)&&!d)return err('Isi tanggal ujian.');if(d&&!m)return err('Isi jam mulai.');if(m&&t&&t<=m)return err('Jam ditutup harus lebih akhir dari jam mulai.');
   const ro=$('#ne_ro').value,rc=$('#ne_rc').value;if(ro&&rc&&rc<=ro)return err('Pendaftaran ditutup harus setelah pendaftaran dibuka.');
+  const wg=g('#ne_wg'),ch=g('#ne_ch');
+  if((wg&&!/^https:\/\//i.test(wg))||(ch&&!/^https:\/\//i.test(ch)))return err('Link grup dan channel harus diawali https://');
   const ku=$('#ne_k').value?+$('#ne_k').value:null;if(ku!==null&&!(ku>0))return err('Kuota harus lebih dari 0.');
   const row={name:n,slug:sl,paket_id:pk,dur:+$('#ne_dur').value||120,info:$('#ne_i').value.trim(),
    start_at:d?new Date(d+'T'+m).toISOString():null,end_at:d&&t?new Date(d+'T'+t).toISOString():null,
    reg_open_at:ro?new Date(ro).toISOString():null,reg_close_at:rc?new Date(rc).toISOString():null,kuota:ku,
-   approval:$('#ne_a').value,show_review:$('#ne_rv').checked,show_rank:$('#ne_rk').checked,
+   approval:$('#ne_a').value,wa_group:wg,channel:ch,show_review:$('#ne_rv').checked,show_rank:$('#ne_rk').checked,
    pg_twk:+$('#ne_g1').value||0,pg_tiu:+$('#ne_g2').value||0,pg_tkp:+$('#ne_g3').value||0};
   err('Menyimpan...');
   const{error}=nasEd?await sb.from('nas_events').update(row).eq('id',nasEd):await sb.from('nas_events').insert(row);
