@@ -132,6 +132,7 @@ table.qtb{width:auto;max-width:100%;border-collapse:collapse;font-size:inherit;f
 .lv-b{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap;border:1px solid currentColor}
 .lv-bar{height:8px;background:#e0e0e0;border-radius:99px;overflow:hidden;min-width:70px}.lv-bar>span{display:block;height:100%;background:var(--ok);border-radius:99px;transition:width .6s}
 .lv-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;animation:lvp 1.2s infinite}@keyframes lvp{50%{opacity:.25}}
+.lv-emb .w1{animation:lvp 1.2s infinite}.lv-emb .w2{animation:lvp 1.2s .3s infinite}
 .lv-link{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.lv-link input{flex:1 1 260px;margin:0;width:auto}
 .lv-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .adm-h{display:flex;align-items:flex-end;gap:16px;min-width:0}.adm-h h2{margin:0 0 14px;font-size:clamp(20px,3vw,30px)}.adm-av{height:210px;width:auto;flex:none;object-fit:contain}
@@ -422,7 +423,7 @@ function startLive(code,sel,pub){clearInterval(liveT);
    catch(e){}finally{liveBusy=false}};
   run();liveT=setInterval(run,5000)}
 function liveView(code){
-  A.innerHTML=`<div class="wrap"><div class="top"><div style="display:flex;align-items:center;gap:12px">${BANNER?`<img src="${BANNER}" alt="" style="height:52px;width:52px;object-fit:contain">`:''}<div><h2 id="lvn" style="margin:0">Livescore</h2><div><span class="lv-dot"></span><small id="lvt" style="color:var(--mu)">Memuat...</small></div></div></div></div><div class="card" style="overflow:auto"><div id="lvb">Memuat...</div></div></div>`;
+  A.innerHTML=`<div class="wrap"><div class="top"><div style="display:flex;align-items:center;gap:12px"><svg class="lv-emb" width="52" height="52" viewBox="0 0 52 52" aria-label="LIVE" style="flex:none"><circle cx="26" cy="26" r="26" fill="#e53935"/><circle cx="26" cy="20" r="4.2" fill="#fff"/><g fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path class="w1" d="M19.5 14.5A8 8 0 0 0 19.5 25.5"/><path class="w1" d="M32.5 14.5A8 8 0 0 1 32.5 25.5"/><path class="w2" d="M14.5 10A14 14 0 0 0 14.5 30"/><path class="w2" d="M37.5 10A14 14 0 0 1 37.5 30"/></g><text x="26" y="44" text-anchor="middle" font-family="Roboto,Arial,sans-serif" font-weight="800" font-size="10" letter-spacing="1" fill="#fff">LIVE</text></svg><div><h2 id="lvn" style="margin:0">Livescore</h2><div><span class="lv-dot"></span><small id="lvt" style="color:var(--mu)">Memuat...</small></div></div></div></div><div class="card" style="overflow:auto"><div id="lvb">Memuat...</div></div></div>`;
   startLive(code,'#lvb',true)}
 function copyLive(){const i=$('#ll'),u=i.value;
   const ok=()=>alert('Link livescore disalin. Silakan tempel dan bagikan ke peserta.');
