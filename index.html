@@ -357,7 +357,7 @@ function asPanel(ss,pes,r4){const x=(ss||[]).find(v=>v.id===asS);if(!x)return'';
   return`<div class="card" id="asp"><b>Peserta yang boleh mengikuti: ${esc(x.name)}</b>
   <p><small>Centang peserta untuk sesi ini. Bila tidak ada yang dicentang, sesi terbuka untuk semua peserta. Kolom kanan menunjukkan sesi lain yang sudah diikuti peserta tersebut.</small></p>
   <input id="asq" placeholder="Cari nama atau user..." oninput="asFilter()">
-  <div class="lv-act" style="margin:0 0 8px"><button class="s" onclick="asAll(true)">Pilih semua yang tampil</button><button class="s" onclick="asAll(false)">Kosongkan semua</button><button class="s" onclick="asHalf(0)">Pilih separuh atas</button><button class="s" onclick="asHalf(1)">Pilih separuh bawah</button><small id="asn" style="align-self:center">${sel.size} dipilih</small></div>
+  <div class="lv-act" style="margin:0 0 8px"><button class="s" onclick="asAll(true)">Pilih semua yang tampil</button><button class="s" onclick="asAll(false)">Kosongkan semua</button><button class="s" onclick="asHalf(0)">Pilih separuh atas</button><button class="s" onclick="asHalf(1)">Pilih separuh bawah</button></div><div class="lv-act" style="margin:0 0 8px"><small style="align-self:center">Bagi 4 sesi:</small><button class="s" onclick="asPart(0,4)">Seperempat atas</button><button class="s" onclick="asPart(1,4)">Seperempat tengah atas</button><button class="s" onclick="asPart(2,4)">Seperempat tengah bawah</button><button class="s" onclick="asPart(3,4)">Seperempat bawah</button><small id="asn" style="align-self:center">${sel.size} dipilih</small></div>
   <div style="max-height:380px;overflow:auto;border:1px solid var(--ln);border-radius:4px"><table>${pes.map(u=>`<tr data-q="${esc((u.name+' '+u.username).toLowerCase())}"><td style="width:36px"><input type="checkbox" class="asc" value="${u.id}"${sel.has(u.id)?' checked':''} onchange="asCount()" style="width:auto;margin:0"></td><td>${esc(u.name)}</td><td>${esc(u.username)}</td><td><small>${esc(oth(u.id))}</small></td></tr>`).join('')||'<tr><td>Belum ada peserta.</td></tr>'}</table></div>
   <div class="err" id="ase"></div><button id="asb" onclick="saveAS()">Simpan</button> <button class="s" onclick="asS=null;admin()">Batal</button></div>`}
 const asFilter=()=>{const q=$('#asq').value.trim().toLowerCase();document.querySelectorAll('#asp tr[data-q]').forEach(r=>r.hidden=!!q&&!r.dataset.q.includes(q))};
@@ -365,6 +365,9 @@ const asCount=()=>{$('#asn').textContent=document.querySelectorAll('#asp .asc:ch
 const asHalf=w=>{const R=[...document.querySelectorAll('#asp tr[data-q]:not([hidden]) .asc')],k=Math.ceil(R.length/2);
   document.querySelectorAll('#asp .asc').forEach(c=>c.checked=false);
   (w?R.slice(k):R.slice(0,k)).forEach(c=>c.checked=true);asCount()};
+const asPart=(i,n)=>{const R=[...document.querySelectorAll('#asp tr[data-q]:not([hidden]) .asc')],L=R.length;
+  document.querySelectorAll('#asp .asc').forEach(c=>c.checked=false);
+  R.slice(Math.floor(i*L/n),Math.floor((i+1)*L/n)).forEach(c=>c.checked=true);asCount()};
 const asAll=v=>{document.querySelectorAll(v?'#asp tr[data-q]:not([hidden]) .asc':'#asp .asc').forEach(c=>c.checked=v);asCount()};
 async function saveAS(){const id=asS,ids=[...document.querySelectorAll('#asp .asc:checked')].map(c=>c.value),b=$('#asb');b.disabled=true;$('#ase').textContent='Menyimpan...';
   let r=await sb.from('session_peserta').delete().eq('session_id',id);
