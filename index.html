@@ -183,7 +183,8 @@ let me=null,tab='peserta',pend={},T=null,tick=null,edS=null,vw=null,PL={};
 const pad=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
 const fD=d=>new Date(d).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),fT=d=>new Date(d).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',hour12:false}).replace(':','.');
 const dt=d=>new Date(d).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
-const schedTxt=x=>x.start_at?`${fD(x.start_at)}<br><small>pukul ${fT(x.start_at)}${x.end_at?' – '+fT(x.end_at):''}</small>`:'<small>Kapan saja</small>';
+const sameDay=(a,b)=>new Date(a).toDateString()===new Date(b).toDateString();
+const schedTxt=x=>!x.start_at?'<small>Kapan saja</small>':(x.end_at&&!sameDay(x.start_at,x.end_at))?`${fD(x.start_at)}, ${fT(x.start_at)}<br><small>s.d. ${fD(x.end_at)}, ${fT(x.end_at)}</small>`:`${fD(x.start_at)}<br><small>pukul ${fT(x.start_at)}${x.end_at?' – '+fT(x.end_at):''}</small>`;
 const schedSt=x=>{if(!x.aktif)return'Nonaktif';if(!x.start_at)return'<span class=pass>Aktif</span>';const n=Date.now(),a=new Date(x.start_at).getTime(),b=x.end_at?new Date(x.end_at).getTime():0;
  return n<a?'<span style="color:var(--y)">Belum mulai</span>':(b&&n>b)?'<span style="color:var(--mu)">Selesai</span>':'<span class=pass>Berlangsung</span>'};
 
@@ -289,7 +290,7 @@ async function admin(){clearInterval(liveT);liveCur=null;A.hidden=false;A.innerH
   ${(()=>{const M=(pd?pd.q:[]).filter(x=>x.q.includes('[[img:')||x.q.includes('[[tbl:')).slice(0,2);return M.length?`<div class="card"><b>Contoh soal bergambar/bertabel</b>${M.map(x=>`<div style="margin-top:10px;white-space:pre-wrap">${rich(x.q)}</div>`).join('')}</div>`:''})()}`}
  else if(tab==='sesi'){const[r1,r2]=await Promise.all([sb.from('sessions').select('*').order('id',{ascending:false}),sb.from('paket_soal').select('id,type,name,jml').order('id',{ascending:false})]);
   const ss=r1.data,pl=r2.data||[];PL={};pl.forEach(x=>PL[x.id]=x);
-  const e=(ss||[]).find(x=>x.id===edS)||null,sp=e&&e.start_at?new Date(e.start_at):null,ep=e&&e.end_at?new Date(e.end_at):null,dv=sp?ymd(sp):'';
+  const e=(ss||[]).find(x=>x.id===edS)||null,sp=e&&e.start_at?new Date(e.start_at):null,ep=e&&e.end_at?new Date(e.end_at):null,dv=sp?ymd(sp):'',dve=ep&&dv&&ymd(ep)!==dv?ymd(ep):'';
   const f0=e&&PL[e.paket_id]?PL[e.paket_id]:pl[0];
   h+=`<div class="card"><b>${e?'Ubah sesi ujian':'Buat sesi ujian'}</b><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px">
    <div><label>Nama sesi</label><input id="sn" value="${e?esc(e.name):''}"></div>
@@ -300,8 +301,9 @@ async function admin(){clearInterval(liveT);liveCur=null;A.hidden=false;A.innerH
    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px">
    <div><label>Tanggal ujian</label><input id="sdt" type="date" value="${dv}" onchange="const v=this.value;$('#dh').textContent=v?fD(v+'T00:00'):''"><small id="dh" class="ok">${dv?fD(dv+'T00:00'):''}</small></div>
    <div><label>Jam mulai</label><input id="sjm" type="time" value="${sp?hm(sp):''}"></div>
+   <div><label>Sampai tanggal (opsional)</label><input id="sde" type="date" value="${dve}" onchange="const v=this.value;$('#deh').textContent=v?fD(v+'T00:00'):''"><small id="deh" class="ok">${dve?fD(dve+'T00:00'):''}</small></div>
    <div><label>Jam ditutup (opsional)</label><input id="sjs" type="time" value="${ep?hm(ep):''}"></div></div>
-   <p><small>Kosongkan tanggal dan jam bila sesi boleh dimulai kapan saja. Peserta hanya bisa memulai di antara jam mulai dan jam ditutup.</small></p>
+   <p><small>Kosongkan tanggal dan jam bila sesi boleh dimulai kapan saja. Peserta hanya bisa memulai di antara tanggal/jam mulai dan tanggal/jam ditutup. Kosongkan "Sampai tanggal" bila ujian hanya satu hari (tanggal ujian). Bila "Sampai tanggal" diisi tanpa jam ditutup, sesi dibuka sampai pukul 23.59 di tanggal tersebut.</small></p>
    <div class="err" id="e"></div><button onclick="addS()">${e?'Simpan perubahan':'Buat sesi'}</button>${e?' <button class="s" onclick="edS=null;admin()">Batal</button>':''}</div>
   <div class="card" style="overflow:auto"><table><tr><th>Sesi</th><th>Paket soal</th><th>TOKEN</th><th>Jadwal</th><th>Menit</th><th>Status</th><th></th></tr>${(ss||[]).map(x=>`<tr><td>${esc(x.name)}</td><td>${PL[x.paket_id]?esc(PL[x.paket_id].name)+'<br><small>'+NM[x.type]+'</small>':'<span class="fail">Paket belum dipilih</span><br><small>'+NM[x.type]+'</small>'}</td><td><b>${esc(x.token)}</b></td><td>${schedTxt(x)}</td><td>${x.dur}</td><td>${schedSt(x)}</td><td style="white-space:nowrap"><button class="s" onclick="edS=${x.id};admin();scrollTo(0,0)">Ubah</button> <button class="s" onclick="togS(${x.id},${!x.aktif})">${x.aktif?'Tutup':'Buka'}</button> <button class="s" onclick="tab='live';liveSel=${x.id};admin()">Livescore</button> <button class="d" onclick="delS(${x.id})">Hapus</button></td></tr>`).join('')||'<tr><td colspan=7>Belum ada sesi.</td></tr>'}</table></div>`}
  else if(tab==='nas'){h+=await nasAdminHtml()}
@@ -329,12 +331,15 @@ async function delU(id){if(!confirm('Hapus peserta ini beserta riwayatnya?'))ret
 async function resetU(id){const p=prompt('Password baru (min. 6 karakter):');if(!p)return;const r=await fn({action:'reset',id,password:p});alert(r.error||'Password diganti.')}
 async function addS(){const n=$('#sn').value.trim(),k=$('#sk').value.trim();if(!n||!k)return err('Nama sesi dan TOKEN wajib diisi.');
  const d=$('#sdt').value,m=$('#sjm').value,t=$('#sjs').value;
- if((m||t)&&!d)return err('Isi tanggal ujian.');
+ const de=$('#sde').value;
+ if((m||t||de)&&!d)return err('Isi tanggal ujian.');
  if(d&&!m)return err('Isi jam mulai.');
- if(m&&t&&t<=m)return err('Jam ditutup harus lebih akhir dari jam mulai.');
+ if(de&&de<d)return err('Sampai tanggal tidak boleh sebelum tanggal ujian.');
+ if(m&&t&&!de&&t<=m)return err('Jam ditutup harus lebih akhir dari jam mulai.');
+ if(de&&de===d&&t&&t<=m)return err('Jam ditutup harus lebih akhir dari jam mulai.');
  const pk=PL[+$('#st').value];if(!pk)return err('Pilih paket soal. Unggah paket dulu bila belum ada.');
  const row={name:n,type:pk.type,paket_id:pk.id,token:k,dur:+$('#sd').value||120};
- if(d||edS){row.start_at=d?new Date(d+'T'+m).toISOString():null;row.end_at=d&&t?new Date(d+'T'+t).toISOString():null}
+ if(d||edS){row.start_at=d?new Date(d+'T'+m).toISOString():null;row.end_at=d&&(t||de)?new Date((de||d)+'T'+(t||'23:59')).toISOString():null}
  const{error}=edS?await sb.from('sessions').update(row).eq('id',edS):await sb.from('sessions').insert(row);
  if(error)return err(/start_at|end_at|column/i.test(error.message)?'Kolom jadwal belum ada di database. Jalankan SQL jadwal di Supabase dulu.':error.message);
  edS=null;admin()}
