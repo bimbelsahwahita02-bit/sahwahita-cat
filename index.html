@@ -525,8 +525,10 @@ let NJ={g:true,c:true};
 function nasJoin(k){const u=k==='g'?(NI.wa_group||WA_G):(NI.channel||WA_C);if(!/^https?:\/\//i.test(u||''))return alert('Link belum tersedia. Hubungi admin.');
   window.open(u,'_blank','noopener');NJ[k]=true;const b=$(k==='g'?'#njg':'#njc');if(b)b.textContent='✓ '+b.textContent.replace(/^✓ /,'');nasGate()}
 function nasGate(){const c=$('#nck'),f=$('#nfs');if(!c||!f)return;c.disabled=!(NJ.g&&NJ.c);if(c.disabled)c.checked=false;f.disabled=!c.checked}
-const regDone=r=>r.status==='disetujui'
-  ?`<div style="text-align:center"><h3 class="pass" style="margin:4px 0 8px">Pendaftaran berhasil</h3><p>Halo <b>${esc(r.nama)}</b>, pendaftaran Anda sudah disetujui. Kode peserta Anda:</p><div class="kode">${esc(r.kode)}</div><p><button onclick="copyTxt('${esc(r.kode)}')">Salin kode</button></p><p><small>Simpan kode ini baik-baik, dipakai untuk masuk ujian. Jika lupa, gunakan "Cek status pendaftaran" dengan nomor WhatsApp dan email yang Anda daftarkan.</small></p></div>`
+const sesiBox=W=>W&&W.name?`<div style="margin:12px 0;padding:12px 14px;border:1px solid var(--ln);border-radius:4px;background:#f4f3ff;text-align:center"><div style="font-size:13px;color:var(--mu)">Sesi ujian Anda</div><div style="font-size:20px;font-weight:700;color:var(--nv)">${esc(W.name)}</div>${W.start_at?`<div>${fD(W.start_at)}, pukul ${fT(W.start_at)}${W.end_at?' – '+fT(W.end_at):''}</div><small style="color:var(--mu)">Waktu mengikuti jam perangkat Anda</small>`:'<small style="color:var(--mu)">Jam ujian akan diumumkan admin</small>'}</div>`:'';
+const getSesi=async k=>{try{const{data,error}=await sb.rpc('nas_sesi_info',{p_slug:NI.slug,p_kode:k});return error?null:data}catch(e){return null}};
+const regDone=(r,W)=>r.status==='disetujui'
+  ?`<div style="text-align:center"><h3 class="pass" style="margin:4px 0 8px">Pendaftaran berhasil</h3><p>Halo <b>${esc(r.nama)}</b>, pendaftaran Anda sudah disetujui. Kode peserta Anda:</p><div class="kode">${esc(r.kode)}</div><p><button onclick="copyTxt('${esc(r.kode)}')">Salin kode</button></p>${sesiBox(W)}<p><small>Simpan kode ini baik-baik, dipakai untuk masuk ujian. Jika lupa, gunakan "Cek status pendaftaran" dengan nomor WhatsApp dan email yang Anda daftarkan.</small></p></div>`
   :`<div style="text-align:center"><h3 class="pass" style="margin:4px 0 8px">Pendaftaran berhasil</h3><p>Halo <b>${esc(r.nama)}</b>, data Anda sudah kami terima dan sedang menunggu persetujuan admin.</p><p><small>Setelah disetujui, buka lagi halaman ini lalu klik "Cek status pendaftaran" (nomor WhatsApp + email yang Anda daftarkan) untuk melihat kode peserta.</small></p></div>`;
 async function nasPublic(slug,msg){
   slug=slug||NQ;A.hidden=false;$('#test').hidden=true;
@@ -556,13 +558,14 @@ async function nasReg(){const g=id=>($(id).value||'').trim(),n=g('#nrn'),e=g('#n
   $('#nrb').disabled=true;nerr('Mendaftarkan...');
   const{data,error}=await sb.rpc('nas_register',{p_slug:NI.slug,p_nama:n,p_email:e,p_wa:w,p_kota:g('#nrk'),p_instansi:g('#nri')});
   if(error){$('#nrb').disabled=false;return nerr(error.message)}
-  $('#regbox').innerHTML=regDone(data);if(data.kode)$('#nkd').value=data.kode}
+  const W=data.kode?await getSesi(data.kode):null;
+  $('#regbox').innerHTML=regDone(data,W);if(data.kode)$('#nkd').value=data.kode}
 async function nasCheck(){const w=($('#nsw').value||'').trim(),e=($('#nse').value||'').trim(),m=$('#ne3');
   if(!w||!e){m.textContent='Isi nomor WhatsApp dan email.';return}
   m.textContent='Memeriksa...';const{data,error}=await sb.rpc('nas_status',{p_slug:NI.slug,p_wa:w,p_email:e});
   if(error){m.textContent=error.message;return}
   if(!data){m.textContent='Data tidak ditemukan. Periksa nomor WhatsApp dan email yang Anda daftarkan.';return}
-  if(data.status==='disetujui'){m.className='ok';m.innerHTML=`Halo ${esc(data.nama)}, pendaftaran Anda disetujui. Kode peserta Anda: <b style="font-size:18px;letter-spacing:2px">${esc(data.kode)}</b>`;$('#nkd').value=data.kode}
+  if(data.status==='disetujui'){const W=await getSesi(data.kode);m.className='ok';m.innerHTML=`Halo ${esc(data.nama)}, pendaftaran Anda disetujui. Kode peserta Anda: <b style="font-size:18px;letter-spacing:2px">${esc(data.kode)}</b>`+sesiBox(W);$('#nkd').value=data.kode}
   else if(data.status==='menunggu'){m.className='err';m.textContent='Halo '+data.nama+', pendaftaran Anda masih menunggu persetujuan admin.'}
   else{m.className='err';m.textContent='Mohon maaf, pendaftaran Anda tidak disetujui. Hubungi admin untuk informasi lebih lanjut.'}}
 async function nasEnter(){const k=($('#nkd').value||'').trim().toUpperCase(),m=$('#ne2');
