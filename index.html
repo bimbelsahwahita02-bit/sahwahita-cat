@@ -326,7 +326,7 @@ async function admin(){clearInterval(liveT);liveCur=null;A.hidden=false;A.innerH
    ${liveCur?`<div class="card" style="overflow:auto"><div style="margin-bottom:10px"><span class="lv-dot"></span><small id="lvt">Memuat...</small></div><div id="lvb">Memuat...</div></div>`:''}`}
  else{const{data:rs}=await sb.from('results').select('*').order('created_at',{ascending:false}).limit(500);
   h+=`<div class="card" style="overflow:auto"><table><tr><th>Waktu</th><th>Nama</th><th>Sesi</th><th>TWK</th><th>TIU</th><th>TKP</th><th>Total</th><th>Hasil</th></tr>${(rs||[]).map(r=>`<tr><td>${new Date(r.created_at).toLocaleString('id-ID')}</td><td>${esc(r.nm)}</td><td>${esc(r.ses)}</td>${['twk','tiu','tkp'].map(k=>`<td>${r.subs.includes(k)?r.sc[k]:'-'}</td>`).join('')}<td><b>${r.tot}</b></td><td class="${r.ok?'pass':'fail'}">${r.ok?'Lulus':'Belum Lulus'}</td></tr>`).join('')||'<tr><td colspan=8>Belum ada riwayat.</td></tr>'}</table>${(rs||[]).length?'<br><button class="d" onclick="clearR()">Hapus riwayat</button>':''}</div>`}
- A.innerHTML=h+'</div>';if(tab==='nas'&&$('#nrows'))nasRows();if(tab==='live'&&liveCur)startLive(liveCur.live_code,'#lvb')}
+ A.innerHTML=h+'</div>';if(tab==='nas'&&$('#nrows'))nasRows();if(tab==='nas'&&$('#nlvb'))nasLiveStart();if(tab==='live'&&liveCur)startLive(liveCur.live_code,'#lvb')}
 const err=m=>{const e=$('#e');if(e)e.textContent=m};
 async function fn(b){const{data,error}=await sb.functions.invoke('manage-users',{body:b});
  if(error){let m=error.message;try{m=(await error.context.json()).error||m}catch(e){}return{error:m}}return data}
@@ -456,23 +456,23 @@ function boardHtml(b){
   return `<div class="lv-sum">${sum.map(x=>`<div><span class="n">${x[1]}</span>${x[0]}</div>`).join('')}</div>
   <table><tr><th>#</th><th>Nama</th><th>Status</th><th>Progres</th>${ks.map(k=>`<th>${NM[k]}</th>`).join('')}<th>Total</th><th>Hasil</th></tr>
   ${R.map(x=>{const d=x.st==='selesai',L=LST[x.st]||LST.habis,pc=x.total?Math.round(x.ans/x.total*100):0;rk++;
-   return `<tr><td>${rk}</td><td><b>${esc(x.nm)}</b><br><small style="color:var(--mu)">mulai ${fT(x.started_at)}</small></td>
+   return `<tr><td>${rk}</td><td><b>${esc(x.nm)}</b>${x.started_at?`<br><small style="color:var(--mu)">mulai ${fT(x.started_at)}</small>`:''}</td>
    <td><span class="lv-b" style="color:${L[1]}">${x.st==='berjalan'?'<span class="lv-dot"></span>':''}${L[0]}</span></td>
    <td style="min-width:120px"><div class="lv-bar"><span style="width:${d?100:pc}%"></span></div><small>${x.ans}/${x.total} soal</small></td>
    ${ks.map(k=>`<td${d?'':' style="color:var(--y)"'}>${x.sc?x.sc[k]:(x.st==='berjalan'?0:'-')}</td>`).join('')}
    <td${d?'':' style="color:var(--y)"'}><b>${x.tot!=null?x.tot:(x.st==='berjalan'?0:'-')}</b>${!d&&x.st==='berjalan'?'<br><small>sementara</small>':''}</td><td class="${d?(x.ok?'pass':'fail'):''}">${d?(x.ok?'Lulus':'Belum Lulus'):'-'}</td></tr>`}).join('')||`<tr><td colspan="${ks.length+5}">Belum ada peserta yang memulai ujian.</td></tr>`}</table>`}
-function startLive(code,sel,pub){clearInterval(liveT);
+function startLive(code,sel,pub,fn){clearInterval(liveT);
   const run=async()=>{if(liveBusy)return;liveBusy=true;
-   try{const{data,error}=await sb.rpc('live_board',{p_code:code}),el=$(sel);if(!el){clearInterval(liveT);return}
+   try{const{data,error}=await sb.rpc(fn||'live_board',fn?{p_slug:code}:{p_code:code}),el=$(sel);if(!el){clearInterval(liveT);return}
     if(error||!data){el.innerHTML='<div class="err">'+(error?esc(error.message):'Link livescore tidak ditemukan atau sudah dinonaktifkan oleh admin.')+'</div>';return}
     el.innerHTML=boardHtml(data);
     if(pub){const n=$('#lvn');if(n)n.textContent='Livescore · '+data.name;document.title='Livescore · '+data.name}
     const t=$('#lvt');if(t)t.textContent='Diperbarui '+new Date().toLocaleTimeString('id-ID')+' · otomatis tiap 5 detik'}
    catch(e){}finally{liveBusy=false}};
   run();liveT=setInterval(run,5000)}
-function liveView(code){
+function liveView(code,fn){
   A.innerHTML=`<div class="wrap"><div class="top"><div style="display:flex;align-items:center;gap:12px"><svg class="lv-emb" width="52" height="52" viewBox="0 0 52 52" aria-label="LIVE" style="flex:none"><circle cx="26" cy="26" r="26" fill="#e53935"/><circle cx="26" cy="20" r="4.2" fill="#fff"/><g fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path class="w1" d="M19.5 14.5A8 8 0 0 0 19.5 25.5"/><path class="w1" d="M32.5 14.5A8 8 0 0 1 32.5 25.5"/><path class="w2" d="M14.5 10A14 14 0 0 0 14.5 30"/><path class="w2" d="M37.5 10A14 14 0 0 1 37.5 30"/></g><text x="26" y="44" text-anchor="middle" font-family="Roboto,Arial,sans-serif" font-weight="800" font-size="10" letter-spacing="1" fill="#fff">LIVE</text></svg><div><h2 id="lvn" style="margin:0">Livescore</h2><div><span class="lv-dot"></span><small id="lvt" style="color:var(--mu)">Memuat...</small></div></div></div></div><div class="card" style="overflow:auto"><div id="lvb">Memuat...</div></div></div>`;
-  startLive(code,'#lvb',true)}
+  startLive(code,'#lvb',true,fn)}
 function copyLive(){const i=$('#ll'),u=i.value;
   const ok=()=>alert('Link livescore disalin. Silakan tempel dan bagikan ke peserta.');
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(ok,()=>{i.select();document.execCommand('copy');ok()});
@@ -495,7 +495,7 @@ async function clearLive(id){if(!confirm('Kosongkan daftar livescore sesi ini? R
 const NQ=new URLSearchParams(location.search).get('nasional');
 const WA_G='https://chat.whatsapp.com/CtDV1m8hW7s5tSLOletT1b?s=cl&p=a&iam=2',WA_C='https://whatsapp.com/channel/0029Vb63sIAKwqSXlMwHFw3M';
 const NLURL=c=>location.origin+location.pathname+'?nasional='+c;
-let nasEd=null,nasSel=null,NPL={},NI=null,NROWS=[],NEV=null,NF={q:'',s:''};
+let nasEd=null,nasSel=null,nasSs=null,nasLv=null,NEVS=[],NPL={},NI=null,NROWS=[],NEV=null,NF={q:'',s:''};
 const nerr=m=>{const e=$('#ne');if(e)e.textContent=m};
 const copyTxt=t=>{const ok=()=>alert('Disalin: '+t);
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,()=>alert(t));else alert(t)};
@@ -567,8 +567,13 @@ async function nasCheck(){const w=($('#nsw').value||'').trim(),e=($('#nse').valu
   else{m.className='err';m.textContent='Mohon maaf, pendaftaran Anda tidak disetujui. Hubungi admin untuk informasi lebih lanjut.'}}
 async function nasEnter(){const k=($('#nkd').value||'').trim().toUpperCase(),m=$('#ne2');
   if(!k){m.textContent='Masukkan kode peserta.';return}
-  if(NI.start_at&&Date.now()<new Date(NI.start_at).getTime()){m.textContent='Ujian belum dimulai. Jadwal: '+fD(NI.start_at)+', pukul '+fT(NI.start_at)+'.';return}
-  $('#nkb').disabled=true;m.textContent='Memuat soal...';
+  $('#nkb').disabled=true;m.textContent='Memeriksa jadwal...';
+  let W={start_at:NI.start_at,end_at:null,name:''};
+  try{const{data:ws,error:we}=await sb.rpc('nas_sesi_info',{p_slug:NI.slug,p_kode:k});if(!we&&ws&&ws.start_at)W=ws}catch(e){}
+  const nw=Date.now(),wa=W.start_at?new Date(W.start_at).getTime():0,wb=W.end_at?new Date(W.end_at).getTime():0,sn=W.name?W.name+': ':'';
+  if(wa&&nw<wa){$('#nkb').disabled=false;m.textContent=sn+'Ujian belum dimulai. Jadwal: '+fD(wa)+', pukul '+fT(wa)+'.';return}
+  if(wb&&nw>wb){$('#nkb').disabled=false;m.textContent=sn+'Sesi ujian sudah ditutup (berakhir '+fD(wb)+', pukul '+fT(wb)+').';return}
+  m.textContent='Memuat soal...';
   const{data:s,error}=await sb.rpc('nas_start',{p_slug:NI.slug,p_kode:k});
   $('#nkb').disabled=false;
   if(error){m.textContent=error.message;return}
@@ -593,7 +598,7 @@ async function nasAdminHtml(){
   if(r1.error)return`<div class="card"><div class="err">${esc(r1.error.message)}</div></div>`;
   const ev=r1.data||[],pl=r2.data||[],st={};(r3.data||[]).forEach(x=>st[x.event_id]=x);NPL={};pl.forEach(x=>NPL[x.id]=x);
   const e=ev.find(x=>x.id===nasEd)||null,sp=e&&e.start_at?new Date(e.start_at):null,ep=e&&e.end_at?new Date(e.end_at):null;
-  NROWS=[];NEV=ev.find(x=>x.id===nasSel)||null;let rerr='';
+  NEVS=ev;NROWS=[];NEV=ev.find(x=>x.id===nasSel)||null;let rerr='';
   if(NEV){const rr=await sb.rpc('nas_admin_list',{p_event:NEV.id});NROWS=rr.data||[];if(rr.error)rerr=rr.error.message}else nasSel=null;
   let h=`<div class="card"><b>${e?'Ubah Try Out Nasional':'Buat Try Out SKD Nasional'}</b>
   <p><small>Try Out Nasional punya link pendaftaran sendiri. Pendaftarnya tersimpan di daftar terpisah dari peserta biasa dan tidak memakai akun/password: peserta masuk ujian dengan kode peserta.</small></p>
@@ -630,7 +635,7 @@ async function nasAdminHtml(){
    return`<tr${x.id===nasSel?' style="background:#f3f2ff"':''}><td><b>${esc(x.name)}</b><br><small>${NPL[x.paket_id]?esc(NPL[x.paket_id].name):'<span class="fail">Paket belum dipilih</span>'} · ${x.dur} menit</small></td>
    <td><small style="word-break:break-all">?nasional=${esc(x.slug)}</small><br><button class="s" style="padding:4px 10px" onclick="copyTxt(NLURL('${esc(x.slug)}'))">Salin link</button> <button class="s" style="padding:4px 10px" onclick="window.open(NLURL('${esc(x.slug)}'),'_blank')">Buka</button></td>
    <td>${schedTxt(x)}</td><td>${s.daftar} terdaftar<br><small>${s.menunggu} menunggu · ${s.disetujui} disetujui · ${s.selesai} selesai${x.kuota?' · kuota '+x.kuota:''}</small></td><td>${nasRegSt(x,s)}</td>
-   <td style="white-space:nowrap"><button class="s" onclick="nasSel=${x.id};admin()">Peserta</button> <button class="s" onclick="nasEd=${x.id};admin();scrollTo(0,0)">Ubah</button> <button class="s" onclick="nasTog(${x.id},${!x.reg_on})">${x.reg_on?'Tutup daftar':'Buka daftar'}</button> <button class="d" onclick="nasDel(${x.id})">Hapus</button></td></tr>`}).join('')||'<tr><td colspan="6">Belum ada Try Out Nasional.</td></tr>'}</table></div>`;
+   <td style="white-space:nowrap"><button class="s" onclick="nasSel=${x.id};admin()">Peserta</button> <button class="s" onclick="nasSs=${x.id};admin()">Sesi</button> <button class="s" onclick="nasLv=${x.id};admin()">Livescore</button> <button class="s" onclick="nasEd=${x.id};admin();scrollTo(0,0)">Ubah</button> <button class="s" onclick="nasTog(${x.id},${!x.reg_on})">${x.reg_on?'Tutup daftar':'Buka daftar'}</button> <button class="d" onclick="nasDel(${x.id})">Hapus</button></td></tr>`}).join('')||'<tr><td colspan="6">Belum ada Try Out Nasional.</td></tr>'}</table></div>`;
   if(NEV){const c=k=>NROWS.filter(x=>x.status===k).length,mu=c('menunggu');
    h+=`<div class="card" style="overflow:auto"><div class="top"><b>Peserta: ${esc(NEV.name)}</b><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="s" onclick="admin()">Muat ulang</button><button class="s" onclick="nasCsv()">Unduh CSV</button>${mu?`<button onclick="nasApproveAll(${NEV.id})">Setujui semua (${mu})</button>`:''}</div></div>
    ${rerr?`<div class="err">${esc(rerr)}</div>`:''}
@@ -638,6 +643,7 @@ async function nasAdminHtml(){
    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><input id="nq" placeholder="Cari nama / WA / email / kode" value="${esc(NF.q)}" oninput="NF.q=this.value;nasRows()" style="flex:1 1 220px;margin:0">
     <select onchange="NF.s=this.value;nasRows()" style="width:auto;margin:0"><option value="">Semua status</option>${Object.keys(NSTL).map(k=>`<option value="${k}"${NF.s===k?' selected':''}>${NSTL[k][0]}</option>`).join('')}</select><small id="ncnt" style="color:var(--mu)"></small></div>
    <table><tr><th>#</th><th>Nama</th><th>Kontak</th><th>Pendaftaran</th><th>Kode</th><th>Ujian</th><th>TWK</th><th>TIU</th><th>TKP</th><th>Total</th><th>Rank</th><th></th></tr><tbody id="nrows"></tbody></table></div>`}
+  h+=await nasExtraHtml();
   return h}
 function nasRows(){const q=NF.q.toLowerCase(),
   R=NROWS.filter(x=>(!NF.s||x.status===NF.s)&&(!q||[x.nama,x.email,x.wa,x.kota,x.instansi,x.kode].join(' ').toLowerCase().includes(q)));
@@ -687,5 +693,42 @@ function nasCsv(){if(!NEV)return;const q=s=>'"'+String(s??'').replace(/"/g,'""')
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv;charset=utf-8'}));
   a.download='peserta-'+NEV.slug+'.csv';document.body.appendChild(a);a.click();a.remove()}
 
-const LQ=new URLSearchParams(location.search).get('live');LQ?liveView(LQ):new URLSearchParams(location.search).has('jadwal')?jadwalView(new URLSearchParams(location.search).get('jadwal')):NQ?nasPublic(NQ):route();
+/* ---------- Try Out Nasional: sesi & livescore ---------- */
+const NLLURL=c=>location.origin+location.pathname+'?nlive='+c;
+let NSS=[],NSP=[];
+async function nasExtraHtml(){let h='';
+ const lv=NEVS.find(x=>x.id===nasLv),ss=NEVS.find(x=>x.id===nasSs);
+ if(lv)h+=`<div class="card" style="overflow:auto"><div class="top"><b>Livescore: ${esc(lv.name)}</b><button class="s" onclick="nasLv=null;admin()">Tutup</button></div>
+  <p><small>Diperbarui otomatis tiap 5 detik. Bagikan link di bawah agar peserta bisa melihat papan ini tanpa login.</small></p>
+  <div class="lv-link"><input readonly value="${esc(NLLURL(lv.slug))}" onclick="this.select()"><button onclick="copyTxt(NLLURL('${esc(lv.slug)}'))">Salin link</button><button class="s" onclick="window.open(NLLURL('${esc(lv.slug)}'),'_blank')">Buka</button></div>
+  <div style="margin:10px 0"><span class="lv-dot"></span><small id="lvt">Memuat...</small></div><div id="nlvb">Memuat...</div></div>`;
+ if(ss){const[a,b]=await Promise.all([sb.from('nas_sesi').select('*').eq('event_id',ss.id).order('start_at',{nullsFirst:true}).order('id'),sb.from('nas_peserta').select('id,nama,status,sesi_id').eq('event_id',ss.id).eq('status','disetujui').order('nama')]);
+  if(a.error)return h+`<div class="card"><div class="err">${esc(a.error.message)}</div><p>Tabel sesi belum ada. Jalankan file nasional-sesi-live.sql di Supabase.</p><button class="s" onclick="nasSs=null;admin()">Tutup</button></div>`;
+  NSS=a.data||[];NSP=b.data||[];const cnt=id=>NSP.filter(p=>p.sesi_id===id).length;
+  h+=`<div class="card" id="nss"><div class="top"><b>Sesi ujian: ${esc(ss.name)}</b><button class="s" onclick="nasSs=null;admin()">Tutup</button></div>
+  <p><small>Buat beberapa sesi dengan jadwal berbeda, lalu bagi peserta yang sudah disetujui. Peserta hanya bisa masuk di antara jam mulai dan jam ditutup sesinya. Peserta tanpa sesi mengikuti jadwal Try Out.</small></p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"><div><label>Nama sesi</label><input id="ns_n" placeholder="Sesi 1"></div><div><label>Tanggal</label><input id="ns_d" type="date"></div><div><label>Jam mulai</label><input id="ns_m" type="time"></div><div><label>Jam ditutup</label><input id="ns_t" type="time"></div></div>
+  <div class="err" id="nse"></div><button onclick="nasSesiAdd(${ss.id})">Tambah sesi</button>
+  <table><tr><th>Sesi</th><th>Jadwal</th><th>Peserta</th><th></th></tr>${NSS.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${schedTxt(x)}</td><td>${cnt(x.id)}</td><td><button class="d" onclick="nasSesiDel(${x.id})">Hapus</button></td></tr>`).join('')||'<tr><td colspan="4">Belum ada sesi.</td></tr>'}</table>
+  ${NSS.length?`<div class="lv-act"><button class="s" onclick="nasSesiBagi()">Bagi rata otomatis (${NSP.length} peserta ke ${NSS.length} sesi)</button><button class="s" onclick="nasSesiKosong()">Kosongkan pembagian</button></div>
+  <div style="max-height:360px;overflow:auto;border:1px solid var(--ln);border-radius:4px"><table>${NSP.map(p=>`<tr><td>${esc(p.nama)}</td><td><select style="margin:0" onchange="nasSesiSet(${p.id},this.value)"><option value="">Tanpa sesi</option>${NSS.map(x=>`<option value="${x.id}"${p.sesi_id===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></td></tr>`).join('')}</table></div>`:''}</div>`}
+ return h}
+async function nasSesiAdd(ev){const g=i=>$(i).value.trim(),n=g('#ns_n'),d=g('#ns_d'),m=g('#ns_m'),t=g('#ns_t'),e=$('#nse');
+ if(!n)return e.textContent='Nama sesi wajib diisi.';if(d&&!m)return e.textContent='Isi jam mulai.';if(m&&!d)return e.textContent='Isi tanggal.';if(m&&t&&t<=m)return e.textContent='Jam ditutup harus lebih akhir dari jam mulai.';
+ const{error}=await sb.from('nas_sesi').insert({event_id:ev,name:n,start_at:d?new Date(d+'T'+m).toISOString():null,end_at:d&&t?new Date(d+'T'+t).toISOString():null});
+ if(error)return e.textContent=error.message;admin()}
+async function nasSesiDel(id){if(!confirm('Hapus sesi ini? Peserta di dalamnya menjadi tanpa sesi.'))return;const{error}=await sb.from('nas_sesi').delete().eq('id',id);if(error)alert(error.message);admin()}
+async function nasSesiSet(pid,v){const{error}=await sb.from('nas_peserta').update({sesi_id:v?+v:null}).eq('id',pid);if(error)alert(error.message);else{const p=NSP.find(x=>x.id===pid);if(p)p.sesi_id=v?+v:null}}
+async function nasSesiBagi(){if(!confirm('Bagi semua peserta disetujui secara merata ke sesi? Pembagian lama diganti.'))return;
+ const n=NSS.length,L=NSP.length;for(let i=0;i<n;i++){const ids=NSP.slice(Math.floor(i*L/n),Math.floor((i+1)*L/n)).map(p=>p.id);
+  if(ids.length){const{error}=await sb.from('nas_peserta').update({sesi_id:NSS[i].id}).in('id',ids);if(error)return alert(error.message)}}admin()}
+async function nasSesiKosong(){const{error}=await sb.from('nas_peserta').update({sesi_id:null}).eq('event_id',nasSs);if(error)alert(error.message);admin()}
+function nasLiveStart(){clearInterval(liveT);const ev=NEVS.find(x=>x.id===nasLv);if(!ev)return;
+ const run=async()=>{if(liveBusy)return;liveBusy=true;try{const el=$('#nlvb');if(!el){clearInterval(liveT);return}
+  const{data,error}=await sb.rpc('nas_admin_list',{p_event:ev.id});if(error){el.innerHTML='<div class="err">'+esc(error.message)+'</div>';return}
+  const rows=(data||[]).filter(x=>x.status==='disetujui'&&x.st).map(x=>({nm:x.nama,st:x.st,ans:x.answered,total:x.total,sc:x.sc,tot:x.tot,started_at:x.started_at,ok:!!x.sc&&x.sc.twk>=ev.pg_twk&&x.sc.tiu>=ev.pg_tiu&&x.sc.tkp>=ev.pg_tkp})).sort((a,b)=>(b.tot||0)-(a.tot||0));
+  el.innerHTML=boardHtml({type:'to',rows});const t=$('#lvt');if(t)t.textContent='Diperbarui '+new Date().toLocaleTimeString('id-ID')+' · otomatis tiap 5 detik'}catch(e){}finally{liveBusy=false}};
+ run();liveT=setInterval(run,5000)}
+
+const LQ=new URLSearchParams(location.search).get('live'),NLQ=new URLSearchParams(location.search).get('nlive');NLQ?liveView(NLQ,'nas_live_board'):LQ?liveView(LQ):new URLSearchParams(location.search).has('jadwal')?jadwalView(new URLSearchParams(location.search).get('jadwal')):NQ?nasPublic(NQ):route();
 </script></body></html>
