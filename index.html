@@ -601,6 +601,7 @@ async function nasEnter(){const k=($('#nkd').value||'').trim().toUpperCase(),m=$
   let W={start_at:NI.start_at,end_at:null,name:''};
   try{const{data:ws,error:we}=await sb.rpc('nas_sesi_info',{p_slug:NI.slug,p_kode:k});if(!we&&ws&&ws.start_at)W=ws}catch(e){}
   const nw=Date.now(),wa=W.start_at?new Date(W.start_at).getTime():0,wb=W.end_at?new Date(W.end_at).getTime():0,sn=W.name?W.name+': ':'';
+  if(!wa){$('#nkb').disabled=false;m.textContent=sn+'Jadwal ujian belum diumumkan. Ujian dimulai setelah kuota peserta terpenuhi, pantau info di grup WhatsApp SAHWAHITA.';return}
   if(wa&&nw<wa){$('#nkb').disabled=false;m.textContent=sn+'Ujian belum dimulai. Jadwal: '+fD(wa)+', pukul '+fT(wa)+'.';return}
   if(wb&&nw>wb){$('#nkb').disabled=false;m.textContent=sn+'Sesi ujian sudah ditutup (berakhir '+fD(wb)+', pukul '+fT(wb)+').';return}
   m.textContent='Memuat soal...';
