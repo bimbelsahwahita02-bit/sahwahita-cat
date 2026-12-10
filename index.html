@@ -581,7 +581,7 @@ function nasRegHtml(d){
   NPF=null;NSH=[null,null,null,null,null];
   const bagikan=`<div style="background:#effaf3;border:1px solid #a9dcb9;border-radius:4px;padding:12px 14px;margin-bottom:14px"><b>Syarat: bagikan info Try Out ke 5 grup WhatsApp guru PPPK / CPNS</b>
   <p style="margin:6px 0 10px">Bagikan informasi Try Out ini (poster / link pendaftaran) ke <b>5 grup WhatsApp guru PPPK / CPNS</b> yang berbeda, lalu unggah screenshot bukti kirimnya di bawah. Form pendaftaran baru bisa diisi setelah kelima bukti dilampirkan.</p>
-  ${[1,2,3,4,5].map(n=>`<label>Bukti kirim ke grup ${n} * (screenshot)</label><input type="file" accept="image/*" id="nsf${n-1}" onchange="nasShare(this,${n-1})"><div id="nsp${n-1}" style="margin:4px 0 8px"></div>`).join('')}
+  <label>Bukti kirim ke 5 grup * (pilih 5 screenshot sekaligus)</label><input type="file" accept="image/*" id="nsf" multiple onchange="nasShare(this)"><div id="nsp" style="margin:4px 0 8px"></div>
   <div id="nsc" style="font-size:13px;color:var(--mu)">Bukti terlampir: 0 / 5</div></div>`;
   const donasi=`<div style="background:#fff8e6;border:1px solid #f0d58a;border-radius:4px;padding:12px 14px;margin-bottom:14px"><b>Donasi ${DONASI}</b>
   <p style="margin:6px 0 10px">Lakukan donasi sebesar <b>${DONASI}</b> melalui QRIS di bawah (bisa dibuka dari e-wallet atau m-banking mana pun), lalu lampirkan bukti donasi. Form pendaftaran baru bisa diisi setelah bukti donasi dilampirkan.</p>
@@ -600,17 +600,19 @@ function nasJoin(k){const u=k==='g'?(NI.wa_group||WA_G):(NI.channel||WA_C);if(!/
 function nasGate(){const c=$('#nck'),f=$('#nfs');if(!f)return;let ok=true;
   if(c){c.disabled=!(NJ.g&&NJ.c);if(c.disabled)c.checked=false;ok=c.checked}
   f.disabled=!(ok&&NPF&&NSH.every(Boolean))}
-function nasShare(inp,i){const f=inp.files&&inp.files[0],pv=$('#nsp'+i);NSH[i]=null;
+function nasShare(inp){const fs=Array.from(inp.files||[]),pv=$('#nsp');NSH=[null,null,null,null,null];
   const cnt=()=>{const c=$('#nsc');if(c)c.textContent='Bukti terlampir: '+NSH.filter(Boolean).length+' / 5'};
-  if(!f){pv.innerHTML='';cnt();nasGate();return}
-  if(!/^image\//.test(f.type)){pv.innerHTML='<div class="err">File harus berupa gambar (JPG/PNG).</div>';inp.value='';cnt();nasGate();return}
-  if(f.size>15*1024*1024){pv.innerHTML='<div class="err">Ukuran gambar maksimal 15 MB.</div>';inp.value='';cnt();nasGate();return}
-  const img=new Image(),u=URL.createObjectURL(f);
-  img.onload=()=>{const k=Math.min(1,1000/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
-    c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
-    c.toBlob(b=>{if(!b){pv.innerHTML='<div class="err">Gagal memproses gambar.</div>';return}NSH[i]=b;
-      pv.innerHTML='<small class="ok">&#10003; Terlampir: '+esc(f.name)+'</small>';cnt();nasGate()},'image/jpeg',0.7)};
-  img.onerror=()=>{URL.revokeObjectURL(u);pv.innerHTML='<div class="err">Gambar tidak bisa dibaca. Coba file lain.</div>';inp.value='';cnt();nasGate()};img.src=u}
+  const bad=m=>{pv.innerHTML='<div class="err">'+m+'</div>';inp.value='';NSH=[null,null,null,null,null];cnt();nasGate()};
+  if(!fs.length){pv.innerHTML='';cnt();nasGate();return}
+  if(fs.length!==5)return bad('Pilih tepat 5 gambar sekaligus (terpilih '+fs.length+'). Tahan Ctrl / pilih beberapa file di galeri.');
+  for(const f of fs){if(!/^image\//.test(f.type))return bad('Semua file harus berupa gambar (JPG/PNG).');if(f.size>15*1024*1024)return bad('Ukuran tiap gambar maksimal 15 MB.')}
+  pv.innerHTML='<small>Memproses gambar...</small>';nasGate();
+  const one=f=>new Promise((ok,no)=>{const img=new Image(),u=URL.createObjectURL(f);
+    img.onload=()=>{const k=Math.min(1,1000/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(),'image/jpeg',0.7)};
+    img.onerror=()=>{URL.revokeObjectURL(u);no()};img.src=u});
+  Promise.all(fs.map(one)).then(bs=>{NSH=bs;pv.innerHTML='<small class="ok">&#10003; 5 gambar terlampir: '+fs.map(f=>esc(f.name)).join(', ')+'</small>';cnt();nasGate()},
+    ()=>bad('Ada gambar yang tidak bisa dibaca. Coba file lain.'))}
 /* kompres foto bukti donasi (maks 1400px, JPEG) sebelum diunggah */
 function nasProof(inp){const f=inp.files&&inp.files[0],pv=$('#nbp');NPF=null;nasGate();if(!f){pv.innerHTML='';return}
   if(!/^image\//.test(f.type)){pv.innerHTML='<div class="err">File harus berupa gambar (JPG/PNG).</div>';inp.value='';return}
