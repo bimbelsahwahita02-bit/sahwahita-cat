@@ -145,6 +145,13 @@ textarea{padding:10px 12px;margin:6px 0 12px;background:#fff;border:1px solid #c
 .kode{display:inline-block;font:700 32px Roboto,monospace;letter-spacing:5px;color:var(--nv);background:#f3f2ff;border:2px dashed var(--g);border-radius:6px;padding:10px 22px;margin:6px 0 10px}
 body.exam .cr{position:fixed;left:0;right:0;bottom:0;z-index:10;padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));font-size:12px;line-height:20px}
 #test{bottom:calc(32px + env(safe-area-inset-bottom,0px))}
+.tos{border:1px solid #d6e4fb;border-radius:6px;background:#f9fbff;padding:12px 14px;margin:10px 0}
+.tos .tn{font-weight:700;color:var(--nv);font-size:15px}
+.tos .tm2{color:var(--mu);font-size:12px;margin:2px 0 8px;line-height:1.5}
+.tos .tk{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.tos .tkc{font:700 22px Roboto,monospace;letter-spacing:4px;color:var(--nv);background:#fff;border:2px dashed var(--g);border-radius:6px;padding:4px 14px;user-select:all}
+.tos .ks{font-size:12px;margin-top:6px}
+.tos .ks.low{color:var(--y);font-weight:700}.tos .ks.out{color:var(--rd);font-weight:700}
 </style></head><body>
 <header class="hd"><img id="hdl" alt="SAHWAHITA"><div class="ht"><b>COMPUTER ASSISTED TEST</b><span>SAHWAHITA</span></div></header>
 <div id="app"></div><div id="test" hidden></div>
@@ -208,9 +215,23 @@ async function out(){clearInterval(liveT);await sb.auth.signOut();me=null;login(
 
 /* ---------- peserta ---------- */
 function home(msg){A.innerHTML=`<div class="wrap" style="max-width:640px"><div class="top"><h2>Halo, ${esc(me.name)}</h2><button class="s" onclick="out()">Keluar</button></div>
- <div class="card lgc" style="margin:14px auto"><div class="lgh">Data Peserta Ujian</div><div class="lgb"><div class="fr"><label>Nama</label><input id="nm" value="${esc(me.name)}"></div><div class="fr"><label>TOKEN Ujian</label><input id="tk" placeholder="Masukkan token" style="text-transform:uppercase"></div>
+ <div class="card lgc" id="to" style="margin:14px auto;display:none"></div>
+  <div class="card lgc" style="margin:14px auto"><div class="lgh">Data Peserta Ujian</div><div class="lgb"><div class="fr"><label>Nama</label><input id="nm" value="${esc(me.name)}"></div><div class="fr"><label>TOKEN Ujian</label><input id="tk" placeholder="Masukkan token" style="text-transform:uppercase"></div>
  <div class="err" id="e">${msg||''}</div><button id="sb" onclick="startT()">Mulai</button></div></div>
- <div class="card lgc" id="eb" style="margin:14px auto;display:none"></div></div>`;loadEb()}
+ <div class="card lgc" id="eb" style="margin:14px auto;display:none"></div></div>`;loadTO();loadEb()}
+/* Try Out yang tersedia (tampil bila admin mencentang "Tampilkan di dashboard peserta") */
+async function loadTO(){const el=$('#to');if(!el)return;
+ const{data,error}=await sb.rpc('my_sessions');
+ if(error||!Array.isArray(data)||!data.length){el.style.display='none';return}
+ const now=Date.now();
+ el.innerHTML='<div class="lgh">Try Out yang Tersedia</div><div class="lgb">'+data.map(x=>{
+  const a=x.start_at?new Date(x.start_at).getTime():0,lim=x.max_attempts>0,sisa=lim?Math.max(0,x.max_attempts-x.used):null,
+   notyet=a&&now<a,out=lim&&sisa<=0,
+   ks=lim?(out?'<div class="ks out">Kesempatan habis ('+x.used+' dari '+x.max_attempts+' kali sudah dipakai)</div>':'<div class="ks'+(sisa===1?' low':'')+'">Sisa kesempatan: <b>'+sisa+'</b> dari '+x.max_attempts+' kali</div>'):'<div class="ks">Kesempatan: tanpa batas</div>',
+   btn=out?'<button disabled>Habis</button>':notyet?'<button disabled>Belum mulai</button>':'<button onclick="startS(\''+esc(x.token)+'\')">Mulai</button>';
+  return '<div class="tos"><div class="tn">'+esc(x.name)+'</div><div class="tm2">'+NM[x.type]+' · '+x.dur+' menit<br>'+schedTxt(x)+'</div><div class="tk"><div><small>TOKEN</small><div class="tkc">'+esc(x.token)+'</div></div>'+btn+'</div>'+ks+'</div>'}).join('')+'</div>';
+ el.style.display=''}
+function startS(tk){const t=$('#tk');if(t)t.value=tk;startT()}
 async function startT(){const nm=$('#nm').value.trim(),tk=$('#tk').value.trim();
  if(!nm||!tk)return $('#e').textContent='Nama dan TOKEN wajib diisi.';
  $('#sb').disabled=true;$('#e').textContent='Memuat soal...';
@@ -303,7 +324,10 @@ async function admin(){clearInterval(liveT);liveCur=null;A.hidden=false;A.innerH
    <div><label>Nama sesi</label><input id="sn" value="${e?esc(e.name):''}"></div>
    <div><label>Paket soal</label><select id="st" onchange="$('#sd').value=DUR[PL[this.value].type]">${pl.map(x=>`<option value="${x.id}"${f0&&f0.id===x.id?' selected':''}>${esc(x.name)} (${NM[x.type]}, ${x.jml} soal)</option>`).join('')||'<option value="">Belum ada paket soal</option>'}</select></div>
    <div><label>TOKEN</label><input id="sk" value="${e?esc(e.token):Math.random().toString(36).slice(2,8).toUpperCase()}"></div>
-   <div><label>Durasi (menit)</label><input id="sd" type="number" value="${e?e.dur:(f0?DUR[f0.type]:120)}"></div></div>
+   <div><label>Durasi (menit)</label><input id="sd" type="number" value="${e?e.dur:(f0?DUR[f0.type]:120)}"></div>
+    <div><label>Kesempatan ujian per peserta (kali)</label><input id="smx" type="number" min="1" max="99" placeholder="Kosong = tanpa batas" value="${e&&e.max_attempts?e.max_attempts:''}"></div></div>
+    <p style="margin:2px 0 0"><small>Kesempatan: isi <b>1</b> bila peserta tidak boleh mengulang, <b>2</b> bila boleh mengulang satu kali, dst. Kosongkan bila boleh mengulang tanpa batas. Hanya ujian yang sudah diselesaikan (atau ditinggalkan sampai waktunya habis) yang dihitung.</small></p>
+    <label class="ck"><input type="checkbox" id="stp"${e&&e.tampil?' checked':''}> Tampilkan sesi ini di dashboard peserta (TOKEN langsung terlihat oleh peserta yang terdaftar di sesi ini)</label>
    <b style="display:block;margin-top:6px">Jadwal pelaksanaan</b>
    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px">
    <div><label>Tanggal ujian</label><input id="sdt" type="date" value="${dv}" onchange="const v=this.value;$('#dh').textContent=v?fD(v+'T00:00'):''"><small id="dh" class="ok">${dv?fD(dv+'T00:00'):''}</small></div>
@@ -312,7 +336,7 @@ async function admin(){clearInterval(liveT);liveCur=null;A.hidden=false;A.innerH
    <div><label>Jam ditutup (opsional)</label><input id="sjs" type="time" value="${ep?hm(ep):''}"></div></div>
    <p><small>Kosongkan tanggal dan jam bila sesi boleh dimulai kapan saja. Peserta hanya bisa memulai di antara tanggal/jam mulai dan tanggal/jam ditutup. Kosongkan "Sampai tanggal" bila ujian hanya satu hari (tanggal ujian). Bila "Sampai tanggal" diisi tanpa jam ditutup, sesi dibuka sampai pukul 23.59 di tanggal tersebut.</small></p>
    <div class="err" id="e"></div><button onclick="addS()">${e?'Simpan perubahan':'Buat sesi'}</button>${e?' <button class="s" onclick="edS=null;admin()">Batal</button>':''}</div>
-  <div class="card" style="overflow:auto"><table><tr><th>Sesi</th><th>Paket soal</th><th>TOKEN</th><th>Jadwal</th><th>Menit</th><th>Status</th><th></th></tr>${(ss||[]).map(x=>`<tr><td>${esc(x.name)}<br><small>${cntS(x.id)}</small></td><td>${PL[x.paket_id]?esc(PL[x.paket_id].name)+'<br><small>'+NM[x.type]+'</small>':'<span class="fail">Paket belum dipilih</span><br><small>'+NM[x.type]+'</small>'}</td><td><b>${esc(x.token)}</b></td><td>${schedTxt(x)}</td><td>${x.dur}</td><td>${schedSt(x)}</td><td style="white-space:nowrap"><button class="s" onclick="edS=${x.id};admin();scrollTo(0,0)">Ubah</button> <button class="s" onclick="togS(${x.id},${!x.aktif})">${x.aktif?'Tutup':'Buka'}</button> <button class="s" onclick="asS=${x.id};admin().then(()=>{const p=$('#asp');p&&p.scrollIntoView()})">Peserta</button> <button class="s" onclick="copyTxt(JURLS('${esc(x.live_code||x.id)}'))">Link jadwal</button> <button class="s" onclick="tab='live';liveSel=${x.id};admin()">Livescore</button> <button class="d" onclick="delS(${x.id})">Hapus</button></td></tr>`).join('')||'<tr><td colspan=7>Belum ada sesi.</td></tr>'}</table></div>
+  <div class="card" style="overflow:auto"><table><tr><th>Sesi</th><th>Paket soal</th><th>TOKEN</th><th>Jadwal</th><th>Menit</th><th>Status</th><th></th></tr>${(ss||[]).map(x=>`<tr><td>${esc(x.name)}<br><small>${cntS(x.id)}</small></td><td>${PL[x.paket_id]?esc(PL[x.paket_id].name)+'<br><small>'+NM[x.type]+'</small>':'<span class="fail">Paket belum dipilih</span><br><small>'+NM[x.type]+'</small>'}</td><td><b>${esc(x.token)}</b></td><td>${schedTxt(x)}</td><td>${x.dur}</td><td>${schedSt(x)}<br><small style="color:var(--mu)">Dashboard: ${x.tampil?'<b class=pass>tampil</b>':'tersembunyi'}<br>Kesempatan: ${x.max_attempts>0?'<b>'+x.max_attempts+'x</b>':'tanpa batas'}</small></td><td style="white-space:nowrap"><button class="s" onclick="edS=${x.id};admin();scrollTo(0,0)">Ubah</button> <button class="s" onclick="togS(${x.id},${!x.aktif})">${x.aktif?'Tutup':'Buka'}</button> <button class="s" onclick="togT(${x.id},${!x.tampil})">${x.tampil?'Sembunyikan':'Tampilkan'}</button> <button class="s" onclick="asS=${x.id};admin().then(()=>{const p=$('#asp');p&&p.scrollIntoView()})">Peserta</button> <button class="s" onclick="copyTxt(JURLS('${esc(x.live_code||x.id)}'))">Link jadwal</button> <button class="s" onclick="tab='live';liveSel=${x.id};admin()">Livescore</button> <button class="d" onclick="delS(${x.id})">Hapus</button></td></tr>`).join('')||'<tr><td colspan=7>Belum ada sesi.</td></tr>'}</table></div>
     <div class="card"><b>Link jadwal gabungan (semua sesi)</b><p><small>Link ini menampilkan semua sesi sekaligus. Untuk link yang hanya menampilkan satu sesi (misalnya khusus Sesi 1), klik tombol <b>Link jadwal</b> di baris sesi tersebut. Tanpa login; hanya sesi yang punya peserta terdaftar yang tampil; TOKEN tidak ditampilkan.</small></p><div class="lv-link"><input readonly value="${esc(JURL)}" onclick="this.select()"><button onclick="copyTxt(JURL)">Salin link</button><button class="s" onclick="window.open(JURL,'_blank')">Buka</button></div></div>${asPanel(ss,r3.data||[],r4)}`}
  else if(tab==='nas'){h+=await nasAdminHtml()}
  else if(tab==='ebook'){const{data:eb,error:ee}=await sb.from('ebooks').select('*').order('id',{ascending:false});
@@ -403,12 +427,15 @@ async function addS(){const n=$('#sn').value.trim(),k=$('#sk').value.trim();if(!
  if(m&&t&&!de&&t<=m)return err('Jam ditutup harus lebih akhir dari jam mulai.');
  if(de&&de===d&&t&&t<=m)return err('Jam ditutup harus lebih akhir dari jam mulai.');
  const pk=PL[+$('#st').value];if(!pk)return err('Pilih paket soal. Unggah paket dulu bila belum ada.');
- const row={name:n,type:pk.type,paket_id:pk.id,token:k,dur:+$('#sd').value||120};
+ const mx=$('#smx').value.trim();
+ if(mx&&(!/^\d+$/.test(mx)||+mx<1||+mx>99))return err('Kesempatan ujian harus angka 1 sampai 99, atau kosongkan untuk tanpa batas.');
+ const row={name:n,type:pk.type,paket_id:pk.id,token:k,dur:+$('#sd').value||120,max_attempts:mx?+mx:null,tampil:$('#stp').checked};
  if(d||edS){row.start_at=d?new Date(d+'T'+m).toISOString():null;row.end_at=d&&(t||de)?new Date((de||d)+'T'+(t||'23:59')).toISOString():null}
  const{error}=edS?await sb.from('sessions').update(row).eq('id',edS):await sb.from('sessions').insert(row);
- if(error)return err(/start_at|end_at|column/i.test(error.message)?'Kolom jadwal belum ada di database. Jalankan SQL jadwal di Supabase dulu.':error.message);
+ if(error)return err(/start_at|end_at|max_attempts|tampil|column/i.test(error.message)?'Kolom database belum lengkap ('+error.message+'). Jalankan SQL migrasi di Supabase dulu.':error.message);
  edS=null;admin()}
 async function togS(id,v){await sb.from('sessions').update({aktif:v}).eq('id',id);admin()}
+async function togT(id,v){const{error}=await sb.from('sessions').update({tampil:v}).eq('id',id);if(error)alert(error.message);admin()}
 const cntS=id=>SPM[id]&&SPM[id].size?SPM[id].size+' peserta terdaftar':'Terbuka untuk semua peserta';
 function asPanel(ss,pes,r4){const x=(ss||[]).find(v=>v.id===asS);if(!x)return'';
   if(r4&&r4.error)return`<div class="card" id="asp"><b>Peserta ${esc(x.name)}</b><div class="err">${esc(r4.error.message)}</div><p>Tabel pengaturan peserta belum ada. Jalankan file sesi-peserta.sql di Supabase terlebih dahulu.</p><button class="s" onclick="asS=null;admin()">Tutup</button></div>`;
