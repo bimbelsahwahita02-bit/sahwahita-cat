@@ -926,7 +926,7 @@ async function gratisPublic(){
   if(!/^628\d{7,11}$/.test(w))return $('#ge').textContent='Nomor WhatsApp tidak valid.';
   $('#gb').disabled=true;const{data:tok,error}=await sb.rpc('gratis_daftar',{p_id:+GQ,p_nama:n,p_wa:w});
   if(error){$('#gb').disabled=false;return $('#ge').textContent=error.message}
-  gStart(d,{tok,nm:n,a:{},i:0,remain:d.dur*60000,used:0,paid:false,since:0,done:false})}}
+  gStart(d,{a:{},i:0,remain:d.dur*60000,used:0,paid:false,since:0,done:false,...old,tok,nm:n})}}
 function gStart(d,st){G=st;
  if(G.done)return gWrap('<p>Anda sudah menyelesaikan Try Out ini.</p>');
  T={s:d,nm:G.nm,qs:d.qs,a:G.a,i:G.i,end:Date.now()+G.remain,done:false,busy:false,gratis:true};
@@ -949,7 +949,7 @@ function gRead(txt,since){const t=txt.toLowerCase().replace(/\s+/g,' '),n=new Da
  const x=t.match(new RegExp(`(?<!\\d)(0?${d}[ -]${B}[a-z]*[ -](${y}|${y%100})|0?${d}[/.-]0?${m+1}[/.-](${y}|${y%100})|${y}-${pad(m+1)}-${pad(d)})(?!\\d)`));
  if(!x)throw'Tanggal bukti bukan hari ini atau tidak terbaca.';
  const near=t.slice(Math.max(0,x.index-30),x.index+x[0].length+30).replace(x[0],' ');
- const hit=[...near.matchAll(/(?<![\d.,])([01]?\d|2[0-3])[:.]([0-5]\d)(?!\d)/g)].map(j=>{const z=t.match(/\b(wib|wita|wit)\b/);return z?Date.UTC(y,m,d,+j[1]-{wib:7,wita:8,wit:9}[z[1]],+j[2]):new Date(y,m,d,+j[1],+j[2]).getTime()}).find(w=>w>=since-3*60000&&w<=Date.now()+3*60000);
+ const hit=[...near.matchAll(/(?<![\d.,])([01]?\d|2[0-3])[:.]([0-5]\d)(?!\d)/g)].map(j=>{const z=t.match(/\b(wib|wita|wit)\b/);return z?Date.UTC(y,m,d,+j[1]-{wib:7,wita:8,wit:9}[z[1]],+j[2]):new Date(y,m,d,+j[1],+j[2]).getTime()}).find(w=>w>=Date.now()-6*3600000&&w<=Date.now()+3*60000);
  if(!hit)throw'Jam pembayaran tidak sesuai waktu sekarang. Bukti lama ditolak.';
  const r=t.match(/(?:ref|rrn|id transaksi|no\.? transaksi)[^0-9]{0,20}([0-9a-z]*\d{6}[0-9a-z]*)/);
  if(!r)throw'Nomor referensi tidak terbaca.';
