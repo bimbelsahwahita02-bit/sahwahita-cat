@@ -909,7 +909,7 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(e
 const GQ=new URLSearchParams(location.search).get('gratis'),GLIM=15*60000,GKEY='gratis-'+GQ;
 TABS.push(['gratis','Sesi Try Out Gratis']);
 let G=null,gHb=null,gSel=null;
-const gBeat=()=>{if(T&&T.gratis&&!T.done)sb.rpc('gratis_ping',{p_token:G.tok,p_ans:T.a,p_done:false}).then(()=>{},()=>{})};
+const gBeat=()=>{if(T&&T.gratis&&!T.done)sb.rpc('gratis_ping',{p_token:G.tok,p_ans:T.a,p_done:false}).then(r=>{if(r.data&&r.data.blokir)gKick()},()=>{})};
 const gLB=()=>`<a href="?glive=${+GQ}" target="_blank" style="font-weight:700">Lihat Papan Peringkat</a>`;
 const gSave=()=>{if(!G||!T||!T.gratis)return;G.a=T.a;G.i=T.i;try{localStorage.setItem(GKEY,JSON.stringify(G))}catch(e){}};
 const gWrap=h=>A.innerHTML='<div class="wrap" style="max-width:520px"><div class="card lgc"><div class="lgh">Try Out Gratis SAHWAHITA</div><div class="lgb">'+h+'</div></div></div>';
@@ -966,6 +966,11 @@ async function gCheck(inp){const f=inp.files[0],m=$('#gm');if(!f)return;inp.disa
   const{error}=await sb.rpc('gratis_klaim',{p_id:+GQ,p_nama:G.nm,p_hash:hash,p_ref:v.ref,p_waktu:v.waktu,p_path:path});if(error)throw error.message;
   G.paid=true;gSave();$('#gp').remove();gRun();
  }catch(e){m.textContent='Ditolak: '+(e.message||e);inp.disabled=false;inp.value=''}}
+function gKick(){clearInterval(tick);clearInterval(gHb);G.done=true;gSave();T.done=true;$('#gp')?.remove();$('#test').hidden=true;A.hidden=false;gWrap('<div class="err">Anda telah dikeluarkan dari Try Out oleh admin.</div>')}
+async function gOut(t,v){if(v&&!confirm('Keluarkan peserta ini? Ia tidak bisa mendaftar lagi dengan nomor WA yang sama.'))return;
+ const r=await sb.from('gratis_peserta').update({blokir:v}).eq('token',t).select('token');if(r.error||!r.data.length)return alert(r.error?r.error.message:'Gagal. Jalankan try-out-gratis-4.sql.');gRefresh()}
+async function gDelB(h){if(!confirm('Hapus bukti ini? Gambar dan nomor referensinya bisa dipakai lagi.'))return;
+ const r=await sb.from('gratis_bukti').delete().eq('hash',h).select('hash');if(r.error||!r.data.length)return alert(r.error?r.error.message:'Gagal. Jalankan try-out-gratis-4.sql.');admin()}
 async function gSubmit(){clearInterval(gHb);const{data:r,error}=await sb.rpc('gratis_ping',{p_token:G.tok,p_ans:T.a,p_done:true});if(error)return{error};
  const{data:k,error:e2}=await sb.rpc('gratis_kunci',{p_token:G.tok});if(e2)return{error:e2};
  T.keys=k;G.done=true;gSave();setTimeout(()=>{const x=$('#test .res');if(x){x.insertAdjacentHTML('afterend','<p>'+gLB()+'</p>');T.rh=$('#test').innerHTML}});
@@ -980,13 +985,13 @@ async function gAdmin(){const[a,b,c]=await Promise.all([sb.from('paket_soal').se
  <div class="card" style="overflow:auto"><table><tr><th>Sesi</th><th>Link peserta</th><th></th></tr>${b.data.map(x=>`<tr><td>${esc(x.name)}<br><small>${x.dur} menit</small></td><td><input readonly value="${esc(gLink(x.id))}" onclick="this.select()"></td><td><button class="s" onclick="copyTxt(gLink(${x.id}))">Salin</button> <button class="s" onclick="gSet(${x.id},${!x.aktif})">${x.aktif?'Tutup':'Buka'}</button></td></tr>`).join('')}</table></div>
  <div class="card" style="overflow:auto" id="gon">Memuat peserta...</div>
  <div class="card" style="overflow:auto"><b>Livescore</b><select onchange="gSel=+this.value;gRefresh()">${b.data.map(x=>`<option value="${x.id}"${x.id===gSel?' selected':''}>${esc(x.name)}</option>`).join('')}</select><p><a id="gll" target="_blank">Buka / bagikan link papan peringkat</a></p><div id="gbd"></div></div>
- <div class="card" style="overflow:auto"><b>Bukti donasi (cocokkan dengan mutasi QRIS)</b><table><tr><th>Nama</th><th>Waktu bayar</th><th>Referensi</th><th></th></tr>${(c.data||[]).map(x=>`<tr><td>${esc(x.nama)}</td><td>${dt(x.waktu)} ${fT(x.waktu)}</td><td>${esc(x.ref)}</td><td><button class="s" onclick="gSee('${esc(x.path)}')">Lihat</button></td></tr>`).join('')}</table></div></div>`;
+ <div class="card" style="overflow:auto"><b>Bukti donasi (cocokkan dengan mutasi QRIS)</b><table><tr><th>Nama</th><th>Waktu bayar</th><th>Referensi</th><th></th></tr>${(c.data||[]).map(x=>`<tr><td>${esc(x.nama)}</td><td>${dt(x.waktu)} ${fT(x.waktu)}</td><td>${esc(x.ref)}</td><td><button class="s" onclick="gSee('${esc(x.path)}')">Lihat</button> <button class="d" onclick="gDelB('${esc(x.hash)}')">Hapus</button></td></tr>`).join('')}</table></div></div>`;
  if(!b.data.some(x=>x.id===gSel))gSel=b.data[0]?.id;clearInterval(liveT);gRefresh();liveT=setInterval(gRefresh,5000)}
 async function gRefresh(){if(!$('#gon'))return clearInterval(liveT);
- const{data:p,error}=await sb.from('gratis_peserta').select('nama,wa,selesai,last_seen,sesi_id').order('last_seen',{ascending:false}).limit(500);
+ const{data:p,error}=await sb.from('gratis_peserta').select('token,blokir,nama,wa,selesai,last_seen,sesi_id').order('last_seen',{ascending:false}).limit(500);
  const el=$('#gon');if(!el)return;if(error)return el.innerHTML='Jalankan dulu try-out-gratis-2.sql di Supabase.';
- const on=x=>!x.selesai&&Date.now()-new Date(x.last_seen)<30000;
- el.innerHTML=`<b>Peserta online: ${p.filter(on).length}</b> (total ${p.length})<table><tr><th>Nama</th><th>WhatsApp</th><th>Status</th></tr>${p.map(x=>`<tr><td>${esc(x.nama)}</td><td><a href="https://wa.me/${esc(x.wa)}" target="_blank">${esc(x.wa)}</a></td><td>${x.selesai?'Selesai':on(x)?'<span class="pass">Online</span>':'Offline'}</td></tr>`).join('')}</table>`;
+ const on=x=>!x.blokir&&!x.selesai&&Date.now()-new Date(x.last_seen)<30000;
+ el.innerHTML=`<b>Peserta online: ${p.filter(on).length}</b> (total ${p.length})<table><tr><th>Nama</th><th>WhatsApp</th><th>Status</th><th></th></tr>${p.map(x=>`<tr><td>${esc(x.nama)}</td><td><a href="https://wa.me/${esc(x.wa)}" target="_blank">${esc(x.wa)}</a></td><td>${x.blokir?'<span class="fail">Dikeluarkan</span>':x.selesai?'Selesai':on(x)?'<span class="pass">Online</span>':'Offline'}</td><td><button class="${x.blokir?'s':'d'}" onclick="gOut('${x.token}',${!x.blokir})">${x.blokir?'Izinkan lagi':'Keluarkan'}</button></td></tr>`).join('')}</table>`;
  if(!gSel)return;$('#gll').href=location.pathname+'?glive='+gSel;
  const{data:bd}=await sb.rpc('gratis_board',{p_slug:String(gSel)});if(bd&&$('#gbd'))$('#gbd').innerHTML=boardHtml(bd)}
 async function gAdd(){const n=$('#g_n').value.trim(),id=+$('#g_p').value,dur=+$('#g_d').value;if(!n||!id||!(dur>0))return alert('Lengkapi nama, paket, dan durasi.');
