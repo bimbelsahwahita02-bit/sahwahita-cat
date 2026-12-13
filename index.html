@@ -917,6 +917,7 @@ async function gratisPublic(){
  const{data:d,error}=await sb.rpc('gratis_soal',{p_id:+GQ});
  if(error||!d)return gWrap('<div class="err">Try Out tidak ditemukan atau sudah ditutup.</div>');
  let old=null;try{old=JSON.parse(localStorage.getItem(GKEY))}catch(e){}
+ if(old&&old.done)old=null;
  if(old&&old.tok)return gStart(d,old);
  gWrap(`<p><b>${esc(d.name)}</b><br>${d.qs.length} soal, ${d.dur} menit.</p><label>Nama</label><input id="gn" maxlength="60"><label>Nomor WhatsApp aktif</label><input id="gw" type="tel" placeholder="08xxxxxxxxxx"><p><button class="s" id="gj">Gabung Grup WhatsApp</button></p><p><label><input type="checkbox" id="gc" disabled style="width:auto"> Saya sudah bergabung di grup</label></p><div class="err" id="ge"></div><button id="gb" disabled>Mulai</button><p><a href="?glive=${+GQ}" target="_blank">Lihat Papan Peringkat</a></p>`);
  $('#gj').onclick=()=>{window.open('https://chat.whatsapp.com/CtDV1m8hW7s5tSLOletT1b','_blank','noopener');$('#gc').disabled=false};
