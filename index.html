@@ -261,7 +261,7 @@ document.fonts&&document.fonts.addEventListener&&document.fonts.addEventListener
 addEventListener('orientationchange',()=>setTimeout(()=>{if(T&&!T.done&&!$('#test').hidden)fitQ()},250));
 addEventListener('resize',()=>{if(T&&!T.done&&!$('#test').hidden)fitQ()});
 function stemHtml(s){s=String(s??'');const n=s.indexOf('\n');if(n>0){const h=s.slice(0,n).trim(),r=s.slice(n+1).replace(/^\s+/,'');if(h.length<=100&&/\s:\s.+=.+\s:\s/.test(h)&&r&&!/\[\[(img|tbl):/.test(h))return'<div class="qh">'+esc(h)+'</div><div class="qr">'+rich(r)+'</div>'}return rich(s)}
-function paint(){paint0();if(T.gratis&&!T.done)gSave();if(T.sim&&!T.done)simSave();fitQ();requestAnimationFrame(fitQ);setTimeout(fitQ,200);setTimeout(fitQ,800)}
+function paint(){paint0();if(T.gratis&&!T.done){gSave();const x=$('#test .info');if(x)x.insertAdjacentHTML('beforeend','<div>'+gLB()+'</div>')}if(T.sim&&!T.done)simSave();fitQ();requestAnimationFrame(fitQ);setTimeout(fitQ,200);setTimeout(fitQ,800)}
 function paint0(){const{qs,i,a,s}=T,q=qs[i],L='ABCDE';
  const groups=s.type==='to'?[['TWK',0,30],['TIU',30,65],['TKP',65,110]]:[[NM[s.type],0,qs.length]];
  const gi=n=>Math.max(0,groups.findIndex(g=>n>=g[1]&&n<g[2]));if(T.tab==null)T.tab=gi(i);
@@ -908,20 +908,29 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(e
 /* ===== SESI TRY OUT GRATIS ===== */
 const GQ=new URLSearchParams(location.search).get('gratis'),GLIM=15*60000,GKEY='gratis-'+GQ;
 TABS.push(['gratis','Sesi Try Out Gratis']);
-let G=null;
+let G=null,gHb=null,gSel=null;
+const gBeat=()=>{if(T&&T.gratis&&!T.done)sb.rpc('gratis_ping',{p_token:G.tok,p_ans:T.a,p_done:false}).then(()=>{},()=>{})};
+const gLB=()=>`<a href="?glive=${+GQ}" target="_blank" style="font-weight:700">Lihat Papan Peringkat</a>`;
 const gSave=()=>{if(!G||!T||!T.gratis)return;G.a=T.a;G.i=T.i;try{localStorage.setItem(GKEY,JSON.stringify(G))}catch(e){}};
 const gWrap=h=>A.innerHTML='<div class="wrap" style="max-width:520px"><div class="card lgc"><div class="lgh">Try Out Gratis SAHWAHITA</div><div class="lgb">'+h+'</div></div></div>';
 async function gratisPublic(){
  const{data:d,error}=await sb.rpc('gratis_soal',{p_id:+GQ});
  if(error||!d)return gWrap('<div class="err">Try Out tidak ditemukan atau sudah ditutup.</div>');
  let old=null;try{old=JSON.parse(localStorage.getItem(GKEY))}catch(e){}
- if(old)return gStart(d,old);
- gWrap(`<p><b>${esc(d.name)}</b><br>${d.qs.length} soal, ${d.dur} menit. Setelah 15 menit, waktu dijeda dan perlu donasi Rp10.000 untuk lanjut.</p><label>Nama</label><input id="gn" maxlength="60"><div class="err" id="ge"></div><button id="gb">Mulai</button>`);
- $('#gb').onclick=()=>{const n=$('#gn').value.trim();if(!n)return $('#ge').textContent='Nama wajib diisi.';gStart(d,{nm:n,a:{},i:0,remain:d.dur*60000,used:0,paid:false,since:0,done:false})}}
+ if(old&&old.tok)return gStart(d,old);
+ gWrap(`<p><b>${esc(d.name)}</b><br>${d.qs.length} soal, ${d.dur} menit.</p><label>Nama</label><input id="gn" maxlength="60"><label>Nomor WhatsApp aktif</label><input id="gw" type="tel" placeholder="08xxxxxxxxxx"><p><button class="s" id="gj">Gabung Grup WhatsApp</button></p><p><label><input type="checkbox" id="gc" disabled style="width:auto"> Saya sudah bergabung di grup</label></p><div class="err" id="ge"></div><button id="gb" disabled>Mulai</button><p><a href="?glive=${+GQ}" target="_blank">Lihat Papan Peringkat</a></p>`);
+ $('#gj').onclick=()=>{window.open('https://chat.whatsapp.com/CtDV1m8hW7s5tSLOletT1b','_blank','noopener');$('#gc').disabled=false};
+ $('#gc').onchange=e=>$('#gb').disabled=!e.target.checked;
+ $('#gb').onclick=async()=>{const n=$('#gn').value.trim(),w=waNorm($('#gw').value);
+  if(!n)return $('#ge').textContent='Nama wajib diisi.';
+  if(!/^628\d{7,11}$/.test(w))return $('#ge').textContent='Nomor WhatsApp tidak valid.';
+  $('#gb').disabled=true;const{data:tok,error}=await sb.rpc('gratis_daftar',{p_id:+GQ,p_nama:n,p_wa:w});
+  if(error){$('#gb').disabled=false;return $('#ge').textContent=error.message}
+  gStart(d,{tok,nm:n,a:{},i:0,remain:d.dur*60000,used:0,paid:false,since:0,done:false})}}
 function gStart(d,st){G=st;
  if(G.done)return gWrap('<p>Anda sudah menyelesaikan Try Out ini.</p>');
  T={s:d,nm:G.nm,qs:d.qs,a:G.a,i:G.i,end:Date.now()+G.remain,done:false,busy:false,gratis:true};
- $('#test').hidden=false;A.hidden=true;paint();gRun()}
+ $('#test').hidden=false;A.hidden=true;paint();gRun();gBeat();clearInterval(gHb);gHb=setInterval(gBeat,10000)}
 function gRun(){clearInterval(tick);let last=Date.now();T.end=last+G.remain;
  if(!G.paid&&G.used>=GLIM)return gPause();
  tick=setInterval(()=>{const n=Date.now();G.used+=n-last;last=n;G.remain=T.end-n;gSave();
@@ -957,22 +966,34 @@ async function gCheck(inp){const f=inp.files[0],m=$('#gm');if(!f)return;inp.disa
   const{error}=await sb.rpc('gratis_klaim',{p_id:+GQ,p_nama:G.nm,p_hash:hash,p_ref:v.ref,p_waktu:v.waktu,p_path:path});if(error)throw error.message;
   G.paid=true;gSave();$('#gp').remove();gRun();
  }catch(e){m.textContent='Ditolak: '+(e.message||e);inp.disabled=false;inp.value=''}}
-async function gSubmit(){const{data,error}=await sb.rpc('gratis_kunci',{p_id:+GQ});if(error)return{error};
- T.keys=data;G.done=true;gSave();return{data:simScore()}}
+async function gSubmit(){clearInterval(gHb);const{data:r,error}=await sb.rpc('gratis_ping',{p_token:G.tok,p_ans:T.a,p_done:true});if(error)return{error};
+ const{data:k,error:e2}=await sb.rpc('gratis_kunci',{p_token:G.tok});if(e2)return{error:e2};
+ T.keys=k;G.done=true;gSave();setTimeout(()=>{const x=$('#test .res');if(x){x.insertAdjacentHTML('afterend','<p>'+gLB()+'</p>');T.rh=$('#test').innerHTML}});
+ return{data:{...simScore(),rank:r.rank,n:r.n}}}
 
 /* ---------- admin ---------- */
 const gLink=id=>location.origin+location.pathname+'?gratis='+id;
 async function gAdmin(){const[a,b,c]=await Promise.all([sb.from('paket_soal').select('id,type,name,jml').order('id',{ascending:false}),sb.from('gratis_sesi').select('id,name,dur,aktif').order('id',{ascending:false}),sb.from('gratis_bukti').select('*').order('created_at',{ascending:false}).limit(100)]);
  if(tab!=='gratis')return;
  if(b.error)return A.innerHTML=shell()+'<div class="card">Jalankan dulu file try-out-gratis.sql di Supabase.</div></div>';
- A.innerHTML=shell()+`<div class="card"><b>Buat Sesi Try Out Gratis</b><label>Nama sesi</label><input id="g_n"><label>Paket soal</label><select id="g_p">${(a.data||[]).map(p=>`<option value="${p.id}">${NM[p.type]} - ${esc(p.name)} (${p.jml} soal)</option>`).join('')}</select><label>Durasi (menit)</label><input id="g_d" type="number" value="100" min="16"><button onclick="gAdd()">Buat sesi</button></div>
+ A.innerHTML=shell()+`<div class="card"><b>Buat Sesi Try Out Gratis</b><br><br><label>Nama sesi</label><input id="g_n"><label>Paket soal</label><select id="g_p">${(a.data||[]).map(p=>`<option value="${p.id}">${NM[p.type]} - ${esc(p.name)} (${p.jml} soal)</option>`).join('')}</select><label>Durasi (menit)</label><input id="g_d" type="number" value="100" min="16"><button onclick="gAdd()">Buat sesi</button></div>
  <div class="card" style="overflow:auto"><table><tr><th>Sesi</th><th>Link peserta</th><th></th></tr>${b.data.map(x=>`<tr><td>${esc(x.name)}<br><small>${x.dur} menit</small></td><td><input readonly value="${esc(gLink(x.id))}" onclick="this.select()"></td><td><button class="s" onclick="copyTxt(gLink(${x.id}))">Salin</button> <button class="s" onclick="gSet(${x.id},${!x.aktif})">${x.aktif?'Tutup':'Buka'}</button></td></tr>`).join('')}</table></div>
- <div class="card" style="overflow:auto"><b>Bukti donasi (cocokkan dengan mutasi QRIS)</b><table><tr><th>Nama</th><th>Waktu bayar</th><th>Referensi</th><th></th></tr>${(c.data||[]).map(x=>`<tr><td>${esc(x.nama)}</td><td>${dt(x.waktu)} ${fT(x.waktu)}</td><td>${esc(x.ref)}</td><td><button class="s" onclick="gSee('${esc(x.path)}')">Lihat</button></td></tr>`).join('')}</table></div></div>`}
+ <div class="card" style="overflow:auto" id="gon">Memuat peserta...</div>
+ <div class="card" style="overflow:auto"><b>Livescore</b><select onchange="gSel=+this.value;gRefresh()">${b.data.map(x=>`<option value="${x.id}"${x.id===gSel?' selected':''}>${esc(x.name)}</option>`).join('')}</select><p><a id="gll" target="_blank">Buka / bagikan link papan peringkat</a></p><div id="gbd"></div></div>
+ <div class="card" style="overflow:auto"><b>Bukti donasi (cocokkan dengan mutasi QRIS)</b><table><tr><th>Nama</th><th>Waktu bayar</th><th>Referensi</th><th></th></tr>${(c.data||[]).map(x=>`<tr><td>${esc(x.nama)}</td><td>${dt(x.waktu)} ${fT(x.waktu)}</td><td>${esc(x.ref)}</td><td><button class="s" onclick="gSee('${esc(x.path)}')">Lihat</button></td></tr>`).join('')}</table></div></div>`;
+ if(!b.data.some(x=>x.id===gSel))gSel=b.data[0]?.id;clearInterval(liveT);gRefresh();liveT=setInterval(gRefresh,5000)}
+async function gRefresh(){if(!$('#gon'))return clearInterval(liveT);
+ const{data:p,error}=await sb.from('gratis_peserta').select('nama,wa,selesai,last_seen,sesi_id').order('last_seen',{ascending:false}).limit(500);
+ const el=$('#gon');if(!el)return;if(error)return el.innerHTML='Jalankan dulu try-out-gratis-2.sql di Supabase.';
+ const on=x=>!x.selesai&&Date.now()-new Date(x.last_seen)<30000;
+ el.innerHTML=`<b>Peserta online: ${p.filter(on).length}</b> (total ${p.length})<table><tr><th>Nama</th><th>WhatsApp</th><th>Status</th></tr>${p.map(x=>`<tr><td>${esc(x.nama)}</td><td><a href="https://wa.me/${esc(x.wa)}" target="_blank">${esc(x.wa)}</a></td><td>${x.selesai?'Selesai':on(x)?'<span class="pass">Online</span>':'Offline'}</td></tr>`).join('')}</table>`;
+ if(!gSel)return;$('#gll').href=location.pathname+'?glive='+gSel;
+ const{data:bd}=await sb.rpc('gratis_board',{p_slug:String(gSel)});if(bd&&$('#gbd'))$('#gbd').innerHTML=boardHtml(bd)}
 async function gAdd(){const n=$('#g_n').value.trim(),id=+$('#g_p').value,dur=+$('#g_d').value;if(!n||!id||!(dur>0))return alert('Lengkapi nama, paket, dan durasi.');
  const{data:p}=await sb.from('paket_soal').select('*').eq('id',id).single();
  const{error}=await sb.from('gratis_sesi').insert({name:n,type:p.type,dur,questions:p.questions,keys:p.keys});if(error)alert(error.message);admin()}
 async function gSet(id,v){await sb.from('gratis_sesi').update({aktif:v}).eq('id',id);admin()}
 async function gSee(p){const{data,error}=await sb.storage.from(NBUCKET).createSignedUrl(p,300);if(error)return alert(error.message);window.open(data.signedUrl,'_blank')}
 
-const LQ=new URLSearchParams(location.search).get('live'),NLQ=new URLSearchParams(location.search).get('nlive');NLQ?liveView(NLQ,'nas_live_board'):LQ?liveView(LQ):new URLSearchParams(location.search).has('jadwal')?jadwalView(new URLSearchParams(location.search).get('jadwal')):NQ?nasPublic(NQ):GQ?gratisPublic():boot();
+const LQ=new URLSearchParams(location.search).get('live'),NLQ=new URLSearchParams(location.search).get('nlive');NLQ?liveView(NLQ,'nas_live_board'):LQ?liveView(LQ):new URLSearchParams(location.search).has('jadwal')?jadwalView(new URLSearchParams(location.search).get('jadwal')):NQ?nasPublic(NQ):GQ?gratisPublic():new URLSearchParams(location.search).get('glive')?liveView(new URLSearchParams(location.search).get('glive'),'gratis_board'):boot();
 </script></body></html>
