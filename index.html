@@ -309,7 +309,7 @@ async function admin(){clearInterval(liveT);liveCur=null;A.hidden=false;A.innerH
   h+=`<div class="card" style="overflow:auto"><b>Kumpulan paket soal</b><p>Semua paket yang pernah diunggah tersimpan di sini. Paket baru tidak menimpa paket lama. Untuk menambah paket, klik tombol Unggah paket pada jenis yang diinginkan.</p>
   <table><tr><th>Nama paket</th><th>Soal</th><th>Status</th><th>Dipakai</th><th>Diunggah</th><th></th></tr>${Object.keys(EXP).map(t=>{const L=pl.filter(x=>x.type===t);
    return`<tr><td colspan="6" style="background:#eef0ff"><b>${NM[t]}</b> · ${L.length} paket <button class="s" style="padding:4px 12px;margin-left:8px" onclick="tab='${t}';vw=null;admin()">+ Unggah paket</button></td></tr>`+(L.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.jml} / ${EXP[t]}</td><td class="${x.jml>=EXP[t]?'pass':'fail'}">${x.jml>=EXP[t]?'Lengkap':'Belum lengkap'}</td><td>${used(x.id)} sesi</td><td>${dt(x.created_at)}</td><td style="white-space:nowrap"><button class="s" onclick="vw=vw===${x.id}?null:${x.id};admin()">${vw===x.id?'Tutup':'Lihat soal'}</button> <button class="s" onclick="renameP(${x.id})">Ubah nama</button> <button class="d" onclick="delP(${x.id})">Hapus</button></td></tr>`).join('')||'<tr><td colspan="6"><small>Belum ada paket.</small></td></tr>')}).join('')}</table></div>
-  ${vd?`<div class="card"><b>${esc(vd.name)} · ${vd.jml} soal</b>${(vd.questions||[]).some(badQ)?`<div class="fail" style="margin:8px 0">⚠ Paket ini RUSAK: ${(vd.questions||[]).filter(badQ).length} soal opsinya berisi pembahasan, bukan opsi asli. Hapus paket ini, unggah ulang file Word-nya, lalu pilih paket baru di Sesi Ujian.</div>`:''}${(vd.questions||[]).map((x,i)=>{const kk=(vd.keys||[])[i]||{};return`<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--ln)"><b>${i+1}.</b> <span style="white-space:pre-wrap">${rich(x.q)}</span><br>${Object.entries(x.o).map(([k,v])=>`<small class="${kk.k===k?'pass':''}">${kk.k===k?'✓ ':''}${k}. ${rich(v)}${kk.p&&kk.p[k]?' <i>('+kk.p[k]+')</i>':''}</small>`).join('<br>')}</div>`}).join('')}</div>`:''}`}}
+  ${vd?`<div class="card"><b>${esc(vd.name)} · ${vd.jml} soal</b>${(vd.questions||[]).some(badQ)?`<div class="fail" style="margin:8px 0">⚠ Paket ini RUSAK: ${(vd.questions||[]).filter(badQ).length} soal opsinya berisi pembahasan, bukan opsi asli. Hapus paket ini, unggah ulang file Word-nya, lalu pilih paket baru di Sesi Ujian.</div>`:''}${(vd.questions||[]).map((x,i)=>{const kk=(vd.keys||[])[i]||{};return`<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--ln)"><button class="s" style="float:right;padding:4px 12px" onclick="editQ(${vd.id},${i})">Edit</button><b>${i+1}.</b> <span style="white-space:pre-wrap">${rich(x.q)}</span><br>${Object.entries(x.o).map(([k,v])=>`<small class="${kk.k===k?'pass':''}">${kk.k===k?'✓ ':''}${k}. ${rich(v)}${kk.p&&kk.p[k]?' <i>('+kk.p[k]+')</i>':''}</small>`).join('<br>')}${kk.e?`<div style="margin-top:6px;white-space:pre-wrap"><small><b>Pembahasan:</b> ${rich(kk.e)}</small></div>`:''}</div>`}).join('')}</div>`:''}`}}
  else if(EXP[tab]){const{data:pl}=await sb.from('paket_soal').select('id,type,name,jml,created_at').eq('type',tab).order('id',{ascending:false}),pd=pend[tab],L=pl||[];
   h+=`<div class="card"><b>Unggah paket ${NM[tab]} baru · ${L.length} paket tersimpan (target ${EXP[tab]} soal)</b><p>Upload file Word (.docx). Format: nomor soal "1.", opsi "A." sampai "E.", kunci "Kunci: B"${tab==='tkp'||tab==='to'?', poin TKP di akhir opsi mis. "(5)" atau baris "Skor: A=1, B=2, ..."':''}. Gambar dan tabel di dalam Word ikut terbaca. Setiap unggahan disimpan sebagai paket baru dan tidak menimpa paket yang sudah ada.</p>
   <input type="file" id="f" accept=".docx" onchange="up('${tab}',this.files[0])">
@@ -949,7 +949,7 @@ function gRead(txt,since){const t=txt.toLowerCase().replace(/\s+/g,' '),n=new Da
  const x=t.match(new RegExp(`(?<!\\d)(0?${d}[ -]${B}[a-z]*[ -](${y}|${y%100})|0?${d}[/.-]0?${m+1}[/.-](${y}|${y%100})|${y}-${pad(m+1)}-${pad(d)})(?!\\d)`));
  if(!x)throw'Tanggal bukti bukan hari ini atau tidak terbaca.';
  const near=t.slice(Math.max(0,x.index-30),x.index+x[0].length+30).replace(x[0],' ');
- const hit=[...near.matchAll(/(?<![\d.,])([01]?\d|2[0-3])[:.]([0-5]\d)(?!\d)/g)].map(j=>new Date(y,m,d,+j[1],+j[2]).getTime()).find(w=>w>=since-3*60000&&w<=Date.now()+3*60000);
+ const hit=[...near.matchAll(/(?<![\d.,])([01]?\d|2[0-3])[:.]([0-5]\d)(?!\d)/g)].map(j=>{const z=t.match(/\b(wib|wita|wit)\b/);return z?Date.UTC(y,m,d,+j[1]-{wib:7,wita:8,wit:9}[z[1]],+j[2]):new Date(y,m,d,+j[1],+j[2]).getTime()}).find(w=>w>=since-3*60000&&w<=Date.now()+3*60000);
  if(!hit)throw'Jam pembayaran tidak sesuai waktu sekarang. Bukti lama ditolak.';
  const r=t.match(/(?:ref|rrn|id transaksi|no\.? transaksi)[^0-9]{0,20}([0-9a-z]*\d{6}[0-9a-z]*)/);
  if(!r)throw'Nomor referensi tidak terbaca.';
@@ -994,6 +994,32 @@ async function gAdd(){const n=$('#g_n').value.trim(),id=+$('#g_p').value,dur=+$(
  const{error}=await sb.from('gratis_sesi').insert({name:n,type:p.type,dur,questions:p.questions,keys:p.keys});if(error)alert(error.message);admin()}
 async function gSet(id,v){await sb.from('gratis_sesi').update({aktif:v}).eq('id',id);admin()}
 async function gSee(p){const{data,error}=await sb.storage.from(NBUCKET).createSignedUrl(p,300);if(error)return alert(error.message);window.open(data.signedUrl,'_blank')}
+
+/* ===== EDIT SOAL ===== */
+async function editQ(pid,i){
+ const{data:p,error}=await sb.from('paket_soal').select('*').eq('id',pid).single();if(error)return alert(error.message);
+ const x=p.questions[i],k=p.keys[i]||{},tkp=p.type==='tkp'||(p.type==='to'&&i>=65),img=[];
+ const hide=s=>String(s??'').replace(/\[\[img:[^\]]*\]\]/g,m=>'[gambar'+img.push(m)+']');
+ const show=s=>s.replace(/\[gambar(\d+)\]/g,(m,n)=>img[n-1]||m).trim();
+ const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.6);overflow:auto;padding:14px';
+ const ta=(id,v,r)=>`<textarea id="${id}" rows="${r}" style="width:100%;box-sizing:border-box;font:inherit;padding:8px">${esc(hide(v))}</textarea>`;
+ d.innerHTML=`<div class="card" style="max-width:760px;margin:auto"><h3>Edit soal no. ${i+1}</h3><label>Soal</label>${ta('eq',x.q,8)}
+ ${Object.keys(x.o).map(c=>`<label>Opsi ${c}</label>${ta('eo'+c,x.o[c],2)}${tkp?`<label>Poin ${c} (1-5)</label><input id="ep${c}" type="number" min="1" max="5" value="${esc((k.p||{})[c]||'')}">`:''}`).join('')}
+ ${tkp?'':`<label>Jawaban benar</label><select id="ek">${Object.keys(x.o).map(c=>`<option${k.k===c?' selected':''}>${c}</option>`).join('')}</select>`}
+ <label>Pembahasan</label>${ta('ee',k.e,8)}<p><small>Biarkan tanda [gambar1] agar gambar tidak hilang.</small></p><div class="err" id="em"></div><button id="es">Simpan</button> <button class="s" id="ec">Batal</button></div>`;
+ document.body.appendChild(d);$('#ec').onclick=()=>d.remove();
+ $('#es').onclick=async()=>{const o={},pt={};
+  for(const c in x.o){o[c]=show($('#eo'+c).value);if(!o[c])return $('#em').textContent='Opsi '+c+' kosong.';
+   if(tkp){pt[c]=+$('#ep'+c).value;if(!(pt[c]>=1&&pt[c]<=5))return $('#em').textContent='Poin '+c+' harus 1-5.'}}
+  const qs=[...p.questions],ks=[...p.keys];qs[i]={...x,q:show($('#eq').value),o};ks[i]={...k,e:show($('#ee').value),...(tkp?{p:pt}:{k:$('#ek').value})};
+  if(!qs[i].q)return $('#em').textContent='Soal kosong.';
+  $('#es').disabled=true;
+  const r=await sb.from('paket_soal').update({questions:qs,keys:ks}).eq('id',pid).select('id');
+  if(r.error||!r.data.length){$('#es').disabled=false;return $('#em').textContent=r.error?r.error.message:'Gagal disimpan: tidak ada izin mengubah paket.'}
+  /* salinan di Try Out Gratis ikut diperbarui */
+  const g=await sb.from('gratis_sesi').select('id,questions,keys');
+  for(const s of g.data||[])if(JSON.stringify(s.questions)===JSON.stringify(p.questions)&&JSON.stringify(s.keys)===JSON.stringify(p.keys))await sb.from('gratis_sesi').update({questions:qs,keys:ks}).eq('id',s.id);
+  d.remove();admin()}}
 
 const LQ=new URLSearchParams(location.search).get('live'),NLQ=new URLSearchParams(location.search).get('nlive');NLQ?liveView(NLQ,'nas_live_board'):LQ?liveView(LQ):new URLSearchParams(location.search).has('jadwal')?jadwalView(new URLSearchParams(location.search).get('jadwal')):NQ?nasPublic(NQ):GQ?gratisPublic():new URLSearchParams(location.search).get('glive')?liveView(new URLSearchParams(location.search).get('glive'),'gratis_board'):boot();
 </script></body></html>
