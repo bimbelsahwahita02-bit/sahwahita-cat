@@ -249,7 +249,7 @@ function drawLsk(){const el=$('#lsk');if(!el)return;
  if(me===0)msg='Anda di peringkat 1. Pertahankan!';
  else if(me>0){const d=(R[me-1].tot||0)-(R[me].tot||0);msg='Peringkat Anda '+(me+1)+' dari '+R.length+'. '+(d>0?d+' poin lagi untuk menyamai peringkat '+me+'.':'Skor Anda sama dengan peringkat '+me+'.')}
  const sc=el.querySelector('.lsw'),x=sc?sc.scrollLeft:0;
- el.innerHTML='<div class="lgh"><span class="lv-dot"></span> Live Skor</div><div style="padding:14px 16px"><select id="lss" onchange="lsSel=+this.value;this.blur();drawLsk()">'+
+ el.innerHTML='<div class="lgh"><span class="lv-dot"></span> LIVE SCORE</div><div style="padding:14px 16px"><select id="lss" onchange="lsSel=+this.value;this.blur();drawLsk()">'+
   lsData.map(v=>'<option value="'+v.id+'"'+(v.id===S.id?' selected':'')+'>'+esc(v.name)+' · '+esc(v.token)+' ('+v.rows.length+' peserta)</option>').join('')+
   '</select><p style="margin:4px 0 8px;font-weight:700;color:var(--nv)">'+msg+'</p><div class="lsw" style="overflow:auto"><table><tr><th>#</th><th>Nama</th>'+ks.map(k=>'<th>'+NM[k]+'</th>').join('')+'<th>Total</th></tr>'+
   (show.map(([r,i])=>{const L=LST[r.st]||LST.habis;return '<tr'+(r.me?' style="background:#e3f2fd;color:#1b2a6b"':'')+'><td>'+(['🥇','🥈','🥉'][i]||i+1)+'</td><td><b>'+esc(r.nm)+(r.me?' (Anda)':'')+'</b><br><small style="color:'+L[1]+'">'+L[0]+(r.st==='berjalan'?' · '+r.ans+'/'+r.total+' soal':'')+'</small></td>'+ks.map(k=>'<td>'+(r.sc&&r.sc[k]!=null?r.sc[k]:'-')+'</td>').join('')+'<td><b>'+(r.tot!=null?r.tot:'-')+'</b></td></tr>'}).join('')||'<tr><td colspan="'+(ks.length+3)+'">Belum ada peserta di sesi ini. Jadilah yang pertama!</td></tr>')+
