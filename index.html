@@ -218,7 +218,8 @@ function home(msg){A.innerHTML=`<div class="wrap" style="max-width:640px"><div c
  <div class="card lgc" id="to" style="margin:14px auto;display:none"></div>
   <div class="card lgc" style="margin:14px auto"><div class="lgh">Data Peserta Ujian</div><div class="lgb"><div class="fr"><label>Nama</label><input id="nm" value="${esc(me.name)}"></div><div class="fr"><label>TOKEN Ujian</label><input id="tk" placeholder="Masukkan token" style="text-transform:uppercase"></div>
  <div class="err" id="e">${msg||''}</div><button id="sb" onclick="startT()">Mulai</button></div></div>
- <div class="card lgc" id="eb" style="margin:14px auto;display:none"></div></div>`;loadTO();loadEb()}
+ <div class="card lgc" id="lsk" style="margin:14px auto;display:none"></div>
+ <div class="card lgc" id="eb" style="margin:14px auto;display:none"></div></div>`;loadTO();loadEb();startLsk()}
 /* Try Out yang tersedia (tampil bila admin mencentang "Tampilkan di dashboard peserta") */
 async function loadTO(){const el=$('#to');if(!el)return;
  const{data,error}=await sb.rpc('my_sessions');
@@ -231,6 +232,29 @@ async function loadTO(){const el=$('#to');if(!el)return;
    btn=out?'<button disabled>Habis</button>':notyet?'<button disabled>Belum mulai</button>':'<button onclick="startS(\''+esc(x.token)+'\')">Mulai</button>';
   return '<div class="tos"><div class="tn">'+esc(x.name)+'</div><div class="tm2">'+NM[x.type]+' · '+x.dur+' menit<br>'+schedTxt(x)+'</div><div class="tk"><div><small>TOKEN</small><div class="tkc">'+esc(x.token)+'</div></div>'+btn+'</div>'+ks+'</div>'}).join('')+'</div>';
  el.style.display=''}
+/* Live skor per sesi di dasbor peserta */
+let lsT=null,lsSel=null,lsData=[],lsBusy=false;
+function startLsk(){clearInterval(lsT);lsBusy=false;loadLsk();lsT=setInterval(loadLsk,5000)}
+async function loadLsk(){const el=$('#lsk');if(!el||A.hidden){if(!el)clearInterval(lsT);return}if(lsBusy)return;lsBusy=true;
+ try{const{data,error}=await sb.rpc('peserta_live');
+  if(!error&&Array.isArray(data)){lsData=data;drawLsk()}}catch(e){}finally{lsBusy=false}}
+function drawLsk(){const el=$('#lsk');if(!el)return;
+ if(!lsData.length){el.style.display='none';return}
+ if(document.activeElement&&document.activeElement.id==='lss')return;
+ let S=lsData.find(x=>x.id===lsSel);
+ if(!S){S=lsData.find(x=>x.rows.some(r=>r.me))||lsData.find(x=>x.rows.length)||lsData[0];lsSel=S.id}
+ const R=S.rows,me=R.findIndex(r=>r.me),ks=S.type==='to'?['twk','tiu','tkp']:[S.type],
+  show=R.map((r,i)=>[r,i]).filter(([r,i])=>i<10||r.me);
+ let msg='Kerjakan Try Out ini dan raih posisi teratas!';
+ if(me===0)msg='Anda di peringkat 1. Pertahankan!';
+ else if(me>0){const d=(R[me-1].tot||0)-(R[me].tot||0);msg='Peringkat Anda '+(me+1)+' dari '+R.length+'. '+(d>0?d+' poin lagi untuk menyamai peringkat '+me+'.':'Skor Anda sama dengan peringkat '+me+'.')}
+ const sc=el.querySelector('.lsw'),x=sc?sc.scrollLeft:0;
+ el.innerHTML='<div class="lgh"><span class="lv-dot"></span> Live Skor</div><div style="padding:14px 16px"><select id="lss" onchange="lsSel=+this.value;this.blur();drawLsk()">'+
+  lsData.map(v=>'<option value="'+v.id+'"'+(v.id===S.id?' selected':'')+'>'+esc(v.name)+' · '+esc(v.token)+' ('+v.rows.length+' peserta)</option>').join('')+
+  '</select><p style="margin:4px 0 8px;font-weight:700;color:var(--nv)">'+msg+'</p><div class="lsw" style="overflow:auto"><table><tr><th>#</th><th>Nama</th>'+ks.map(k=>'<th>'+NM[k]+'</th>').join('')+'<th>Total</th></tr>'+
+  (show.map(([r,i])=>{const L=LST[r.st]||LST.habis;return '<tr'+(r.me?' style="background:#e3f2fd;color:#1b2a6b"':'')+'><td>'+(['🥇','🥈','🥉'][i]||i+1)+'</td><td><b>'+esc(r.nm)+(r.me?' (Anda)':'')+'</b><br><small style="color:'+L[1]+'">'+L[0]+(r.st==='berjalan'?' · '+r.ans+'/'+r.total+' soal':'')+'</small></td>'+ks.map(k=>'<td>'+(r.sc&&r.sc[k]!=null?r.sc[k]:'-')+'</td>').join('')+'<td><b>'+(r.tot!=null?r.tot:'-')+'</b></td></tr>'}).join('')||'<tr><td colspan="'+(ks.length+3)+'">Belum ada peserta di sesi ini. Jadilah yang pertama!</td></tr>')+
+  '</table></div><small style="color:var(--mu)">Diperbarui otomatis tiap 5 detik</small></div>';
+ el.querySelector('.lsw').scrollLeft=x;el.style.display=''}
 function startS(tk){const t=$('#tk');if(t)t.value=tk;startT()}
 async function startT(){const nm=$('#nm').value.trim(),tk=$('#tk').value.trim();
  if(!nm||!tk)return $('#e').textContent='Nama dan TOKEN wajib diisi.';
