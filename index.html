@@ -218,7 +218,17 @@ function login(m){
  A.innerHTML=`<div class="wrap"><div class="card lgc"><div class="lgh">Login Peserta Ujian</div><div class="lgb">
  <div class="fr"><label>User</label><input id="u" placeholder="User" autocomplete="username" autocapitalize="none"></div>
  <div class="fr"><label>Password</label><input id="p" type="password" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key=='Enter')doLogin()"></div>
- <div class="err" id="e">${m||''}</div><button id="lb" onclick="doLogin()">Login</button></div></div></div>`}
+ <div class="err" id="e">${m||''}</div><button id="lb" onclick="doLogin()">Login</button></div></div><div id="webto"></div></div>`;webTO()}
+async function webTO(){const el=$('#webto');if(!el)return;
+ try{const{data:d,error}=await sb.rpc('web_to_list');if(error||!d)throw(error||'kosong');
+  const base=location.origin+location.pathname,dr=x=>x.dur?` · ${x.dur} menit`:'';
+  const sec=(t,sub,arr,mk)=>`<div style="margin-top:14px"><b style="color:var(--nv)">${t}</b><div style="font-size:12px;color:var(--mu);margin:2px 0 8px">${sub}</div>${arr.length?arr.map(mk).join(''):'<div style="font-size:13px;color:var(--mu)">Belum ada yang dibuka saat ini.</div>'}</div>`;
+  const bt=(h,n,x)=>`<a href="${h}" style="display:block;text-decoration:none;border:1px solid #cfd8ee;border-radius:6px;padding:10px 12px;margin-bottom:8px;color:var(--nv);background:#f7f9ff"><b>${esc(n)}</b><span style="font-size:12px;color:var(--mu)">${x}</span></a>`;
+  el.innerHTML=`<div class="card lgc" style="margin:14px auto"><div class="lgh">Paket Try Out Website</div><div class="lgb" style="padding-top:6px">`
+  +sec('Try Out Nasional','Daftar lalu ikuti ujian serentak dengan kode peserta',d.nas||[],x=>bt(base+'?nasional='+encodeURIComponent(x.slug),x.name,x.start_at?'<br>'+fD(x.start_at)+', pukul '+fT(x.start_at):''))
+  +sec('Try Out Gratis','Isi nama dan nomor WA, langsung mengerjakan',d.gratis||[],x=>bt(base+'?gratis='+x.id,x.name,'<br>'+(x.dur?x.dur+' menit':'')))
+  +sec('Try Out Uji Coba','Cukup isi nama bebas, tanpa akun atau token',d.uji||[],x=>bt(base+'?uji='+x.id,x.name,'<br>'+(x.dur?x.dur+' menit':'')))
+  +`</div></div>`}catch(e){console.warn('web_to_list',e);el.innerHTML=''}}
 async function doLogin(){const u=$('#u').value.trim().toLowerCase(),p=$('#p').value;if(!u||!p)return $('#e').textContent='User dan password wajib diisi.';
  $('#lb').disabled=true;$('#e').textContent='Memeriksa...';
  const{error}=await sb.auth.signInWithPassword({email:u+DOM,password:p});
