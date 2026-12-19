@@ -218,7 +218,7 @@ function login(m){
  A.innerHTML=`<div class="wrap"><div class="card lgc"><div class="lgh">Login Peserta Ujian</div><div class="lgb">
  <div class="fr"><label>User</label><input id="u" placeholder="User" autocomplete="username" autocapitalize="none"></div>
  <div class="fr"><label>Password</label><input id="p" type="password" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key=='Enter')doLogin()"></div>
- <div class="err" id="e">${m||''}</div><button id="lb" onclick="doLogin()">Login</button></div></div><div id="webto"></div></div>`;webTO()}
+ <div class="err" id="e">${m||''}</div><button id="lb" onclick="doLogin()">Login</button></div></div><div id="webto"></div><div class="card lgc" style="margin:14px auto 28px"><div class="lgb" style="text-align:center;padding:18px 22px"><div style="font-weight:700;color:var(--nv);font-size:15px;line-height:1.5">Mau punya akun dan menjadi peserta reguler Bimbel Online SAHWAHITA?</div><div style="font-weight:700;color:#e65100;margin:6px 0 12px">Dapat harga promo! Silakan tekan tombol ini.</div><a href="https://wa.me/6281958817344?text=Halo%20admin%20SAHWAHITA%2C%20saya%20mau%20punya%20akun%20dan%20menjadi%20peserta%20reguler%20Bimbel%20Online%20SAHWAHITA%20dengan%20harga%20promo." target="_blank" rel="noopener" style="display:inline-block;background:#25D366;color:#fff;text-decoration:none;font:700 14px Roboto,sans-serif;padding:11px 22px;border-radius:6px;box-shadow:0 2px 5px rgba(0,0,0,.2)">Chat WhatsApp Admin · 081958817344</a></div></div></div>`;webTO()}
 async function webTO(){const el=$('#webto');if(!el)return;
  try{const{data:d,error}=await sb.rpc('web_to_list');if(error||!d)throw(error||'kosong');
   const base=location.origin+location.pathname,dr=x=>x.dur?` · ${x.dur} menit`:'';
