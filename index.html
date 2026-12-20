@@ -208,6 +208,7 @@ body.lgm .cr{padding:9px 10px calc(9px + env(safe-area-inset-bottom,0px));font-s
 @keyframes pdmq{from{transform:translateX(0)}to{transform:translateX(-100%)}}
 .pd-bdg{display:inline-block;padding:3px 12px;border-radius:999px;font-weight:700;font-size:12px;color:#fff}
 .pd-bdg.rajin{background:#1e9e4a}.pd-bdg.cukup{background:#f2b705;color:#3a2b00}.pd-bdg.belum{background:#d93025}
+.lg-all{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;width:100%}
 .lg-mq{flex:none;background:#1b2a6b;color:#ffd400;overflow:hidden;white-space:nowrap;padding:9px 0;font-weight:700;font-size:14px;letter-spacing:.3px;border-bottom:2px solid #ffd400}
 .lg-mq span{display:inline-block;padding-left:100%;animation:pdmq 28s linear infinite}
 </style></head><body>
@@ -264,12 +265,12 @@ const schedSt=x=>{if(!x.aktif)return'Nonaktif';if(!x.start_at)return'<span class
  return n<a?'<span style="color:var(--y)">Belum mulai</span>':(b&&n>b)?'<span style="color:var(--mu)">Selesai</span>':'<span class=pass>Berlangsung</span>'};
 
 function login(m){
- A.innerHTML=`<div class="lg-mq"><span>SELAMAT DATANG DI APLIKASI CAT SAHWAHITA BERBASIS WEB ! SILAHKAN MANFAATKAN FITUR-FITUR GRATIS DULU DAN JIKA ADA YANG DITANYAKAN DAN MAU JOIN BIMBEL ONLINE REGULER SILAHKAN HUBUNGI ADMIN SAHWAHITA !</span></div><div class="wrap lgp"><div class="card lgc lg1"><div class="lgh">Login Peserta Ujian</div><div class="lgb">
+ A.innerHTML=`<div class="lg-all"><div class="lg-mq"><span>SELAMAT DATANG DI APLIKASI CAT SAHWAHITA BERBASIS WEB ! SILAHKAN MANFAATKAN FITUR-FITUR GRATIS DULU DAN JIKA ADA YANG DITANYAKAN DAN MAU JOIN BIMBEL ONLINE REGULER SILAHKAN HUBUNGI ADMIN SAHWAHITA !</span></div><div class="wrap lgp"><div class="card lgc lg1"><div class="lgh">Login Peserta Ujian</div><div class="lgb">
  <div class="fr"><label>User</label><input id="u" placeholder="User" autocomplete="username" autocapitalize="none"></div>
  <div class="fr"><label>Password</label><input id="p" type="password" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key=='Enter')doLogin()"></div>
  <div class="err" id="e">${m||''}</div><button id="lb" onclick="doLogin()">Login</button></div></div>
  <div id="webto" class="lg2"></div>
- <div class="card lgc lg3"><div class="lgb wab"><div class="wat"><b>Mau punya akun dan menjadi peserta reguler Bimbel Online SAHWAHITA?</b><span>Dapat harga promo! Silakan tekan tombol ini.</span></div><a class="wabtn" href="https://wa.me/6281958817344?text=Halo%20admin%20SAHWAHITA%2C%20saya%20mau%20punya%20akun%20dan%20menjadi%20peserta%20reguler%20Bimbel%20Online%20SAHWAHITA%20dengan%20harga%20promo." target="_blank" rel="noopener">Chat WhatsApp Admin</a></div></div></div>`;webTO()}
+ <div class="card lgc lg3"><div class="lgb wab"><div class="wat"><b>Mau punya akun dan menjadi peserta reguler Bimbel Online SAHWAHITA?</b><span>Dapat harga promo! Silakan tekan tombol ini.</span></div><a class="wabtn" href="https://wa.me/6281958817344?text=Halo%20admin%20SAHWAHITA%2C%20saya%20mau%20punya%20akun%20dan%20menjadi%20peserta%20reguler%20Bimbel%20Online%20SAHWAHITA%20dengan%20harga%20promo." target="_blank" rel="noopener">Chat WhatsApp Admin</a></div></div></div></div>`;webTO()}
 let WD=null,WT='nas';
 const wTabs=[['nas','Nasional'],['gratis','Gratis'],['uji','Uji Coba']];
 function webRender(){const el=$('#webto');if(!el||!WD)return;
