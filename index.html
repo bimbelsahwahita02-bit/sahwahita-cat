@@ -1275,18 +1275,58 @@ async function uDel(id){if(!confirm('Hapus uji coba ini beserta semua pesertanya
   const{error}=await sb.from('gratis_sesi').delete().eq('id',id);if(error)alert(error.message);if(uSel===id)uSel=null;admin()}
 
 /* ===== EDIT SOAL ===== */
+/* alat edit gambar & tabel */
+const imgData=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();
+ im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k)||1;c.height=Math.round(im.height*k)||1;
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+  let r=c.toDataURL('image/png');if(r.length>300000)r=c.toDataURL('image/jpeg',.85);ok(r)};
+ im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u});
+const tblRows=raw=>{const m=/^\[\[tbl:([^\]]*)\]\]$/.exec(raw);if(m){try{return JSON.parse(decodeURIComponent(m[1]))}catch(e){return[['']]}}
+ return raw.split('\n').map(l=>l.trim().split(/\s\|\s/).map(x=>x.trim()))};
+const tblEnc=r=>'[[tbl:'+encodeURIComponent(JSON.stringify(r))+']]';
+function edTools(t,img,tbl,show){
+ const box=document.createElement('div');box.style.margin='4px 0 14px';t.after(box);let open=0;
+ const el=(tag,text,fn,par)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(tag==='button'){e.type='button';e.className='s';e.style.cssText='padding:4px 10px;margin:2px';e.onclick=fn}par.appendChild(e);return e};
+ const add=tok=>{t.value=(t.value.trim()?t.value.replace(/\s+$/,'')+'\n':'')+tok;draw()};
+ const del=tok=>{t.value=t.value.split(tok).join('').replace(/\n{3,}/g,'\n\n').trim();draw()};
+ const load=async(f,n)=>{if(!f)return;try{const v='[[img:'+await imgData(f)+']]';if(n)img[n-1]=v;else{add('[gambar'+img.push(v)+']');return}draw()}catch(e){alert('File gambar tidak bisa dibaca.')}};
+ const pick=n=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>load(i.files[0],n);i.click()};
+ t.addEventListener('paste',e=>{const f=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));if(f){e.preventDefault();load(f)}});
+ function grid(n,par){const rows=tblRows(tbl[n-1]),w=el('div','',null,par);w.style.overflowX='auto';
+  const save=()=>{tbl[n-1]=tblEnc(rows);pv()},tb=el('table','',null,w);
+  rows.forEach((r,i)=>{const tr=el('tr','',null,tb);r.forEach((c,j)=>{const inp=el('input','',null,el('td','',null,tr));inp.value=c;inp.style.cssText='width:90px;margin:0';inp.oninput=()=>{rows[i][j]=inp.value;save()}})});
+  const redo=()=>{tbl[n-1]=tblEnc(rows);draw()},cols=()=>Math.max(...rows.map(r=>r.length));
+  el('button','+ Baris',()=>{rows.push(Array(cols()).fill(''));redo()},w);
+  el('button','- Baris',()=>{if(rows.length>1){rows.pop();redo()}},w);
+  el('button','+ Kolom',()=>{rows.forEach(r=>r.push(''));redo()},w);
+  el('button','- Kolom',()=>{if(cols()>1){rows.forEach(r=>{if(r.length>1)r.pop()});redo()}},w)}
+ let view;const pv=()=>{view.innerHTML=rich(show(t.value))};
+ function draw(){box.innerHTML='';
+  (t.value.match(/\[(gambar|tabel)\d+\]/g)||[]).forEach(tok=>{const n=+tok.match(/\d+/)[0],isImg=tok[1]==='g';if(!(isImg?img:tbl)[n-1])return;
+   const row=el('div','',null,box);el('b',tok+' ',null,row);
+   if(isImg)el('button','Ganti gambar',()=>pick(n),row);else el('button',open===n?'Tutup tabel':'Edit tabel',()=>{open=open===n?0:n;draw()},row);
+   el('button','Hapus',()=>del(tok),row);if(!isImg&&open===n)grid(n,row)});
+  el('button','+ Gambar',()=>pick(0),box);
+  el('button','+ Tabel',()=>{open=tbl.push(tblEnc([['',''],['','']]));add('[tabel'+open+']')},box);
+  view=el('div','',null,box);view.style.cssText='border:1px dashed #999;border-radius:6px;padding:8px;margin-top:4px;white-space:pre-wrap;overflow:auto';pv()}
+ t.addEventListener('input',draw);draw()}
+
 async function editQ(pid,i){
  const{data:p,error}=await sb.from('paket_soal').select('*').eq('id',pid).single();if(error)return alert(error.message);
  const x=p.questions[i],k=p.keys[i]||{},tkp=p.type==='tkp'||(p.type==='to'&&i>=65),img=[];
- const hide=s=>String(s??'').replace(/\[\[img:[^\]]*\]\]/g,m=>'[gambar'+img.push(m)+']');
- const show=s=>s.replace(/\[gambar(\d+)\]/g,(m,n)=>img[n-1]||m).trim();
+ const tbl=[];
+ const hide=s=>String(s??'').replace(/\[\[tbl:[^\]]*\]\]/g,m=>'[tabel'+tbl.push(m)+']')
+  .replace(/((?:^[^|\n]+(?:[ \t]\|[ \t][^|\n]+)+(?:\n|$))+)/gm,m=>'[tabel'+tbl.push(m.replace(/\n$/,''))+']'+(m.endsWith('\n')?'\n':''))
+  .replace(/\[\[img:[^\]]*\]\]/g,m=>'[gambar'+img.push(m)+']');
+ const show=s=>s.replace(/\[gambar(\d+)\]/g,(m,n)=>img[n-1]||m).replace(/\[tabel(\d+)\]/g,(m,n)=>tbl[n-1]||m).trim();
  const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.6);overflow:auto;padding:14px';
  const ta=(id,v,r)=>`<textarea id="${id}" rows="${r}" style="width:100%;box-sizing:border-box;font:inherit;padding:8px">${esc(hide(v))}</textarea>`;
- d.innerHTML=`<div class="card" style="max-width:760px;margin:auto"><h3>Edit soal no. ${i+1}</h3><label>Soal</label>${ta('eq',x.q,8)}
+ d.className='edq';d.innerHTML=`<style>.edq img{max-width:100%;max-height:240px}</style><div class="card" style="max-width:760px;margin:auto"><h3>Edit soal no. ${i+1}</h3><label>Soal</label>${ta('eq',x.q,8)}
  ${Object.keys(x.o).map(c=>`<label>Opsi ${c}</label>${ta('eo'+c,x.o[c],2)}${tkp?`<label>Poin ${c} (1-5)</label><input id="ep${c}" type="number" min="1" max="5" value="${esc((k.p||{})[c]||'')}">`:''}`).join('')}
  ${tkp?'':`<label>Jawaban benar</label><select id="ek">${Object.keys(x.o).map(c=>`<option${k.k===c?' selected':''}>${c}</option>`).join('')}</select>`}
- <label>Pembahasan</label>${ta('ee',k.e,8)}<p><small>Biarkan tanda [gambar1] agar gambar tidak hilang.</small></p><div class="err" id="em"></div><button id="es">Simpan</button> <button class="s" id="ec">Batal</button></div>`;
+ <label>Pembahasan</label>${ta('ee',k.e,8)}<p><small>Tanda [gambar1] atau [tabel1] menunjukkan letaknya. Ubah lewat tombol di bawah tiap kolom. Gambar juga bisa ditempel (Ctrl+V) di kolom teks.</small></p><div class="err" id="em"></div><button id="es">Simpan</button> <button class="s" id="ec">Batal</button></div>`;
  document.body.appendChild(d);$('#ec').onclick=()=>d.remove();
+ d.querySelectorAll('textarea').forEach(t=>edTools(t,img,tbl,show));
  $('#es').onclick=async()=>{const o={},pt={};
   for(const c in x.o){o[c]=show($('#eo'+c).value);if(!o[c])return $('#em').textContent='Opsi '+c+' kosong.';
    if(tkp){pt[c]=+$('#ep'+c).value;if(!(pt[c]>=1&&pt[c]<=5))return $('#em').textContent='Poin '+c+' harus 1-5.'}}
