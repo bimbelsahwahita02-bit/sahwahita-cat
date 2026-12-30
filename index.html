@@ -1341,4 +1341,5 @@ async function editQ(pid,i){
   d.remove();admin()}}
 
 const LQ=new URLSearchParams(location.search).get('live'),NLQ=new URLSearchParams(location.search).get('nlive');NLQ?liveView(NLQ,'nas_live_board'):LQ?liveView(LQ):new URLSearchParams(location.search).has('jadwal')?jadwalView(new URLSearchParams(location.search).get('jadwal')):NQ?nasPublic(NQ):UQ?ujiPublic():GQ?gratisPublic():new URLSearchParams(location.search).get('glive')?liveView(new URLSearchParams(location.search).get('glive'),'gratis_board'):boot();
-</script></body></html>
+</script><script src="gate.js"></script>
+</body></html>
