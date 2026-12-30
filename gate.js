@@ -54,12 +54,19 @@ load().then(() => {
       if (me.role === "admin") return box.remove();
       let now = Date.now();
       try { const r = await fetch(location.pathname, { method: "HEAD", cache: "no-store" }); now = Date.parse(r.headers.get("date")) || now; } catch (e) {}
-      const date = new Date(now + 8 * 3600000).toISOString().slice(0, 10); // WITA
+      const w = new Date(now + 8 * 3600000); // WITA, baca dengan getUTC*
+      const tutup = "CAT sedang tutup. Akses peserta: Senin–Sabtu, pukul 08.00–23.59 WITA.";
+      if (w.getUTCDay() === 0 || w.getUTCHours() < 8) return say(tutup);
+      const date = w.toISOString().slice(0, 10);
       const parts = await run(db.from("part_harian").select("*").order("tanggal"));
       const base = parts.find((p) => p.tanggal === date) || parts.filter((p) => p.tanggal < date).pop() || AWAL;
       const part = Math.min(100, Math.max(1, base.part + studyDays(base.tanggal, date)));
       const s = await run(db.rpc("belajar_status", { p_part: part }));
-      if (s.post !== null) return box.remove();
+      if (s.post !== null) {
+        // tutup lagi tepat tengah malam WITA, sama seperti LMS
+        setTimeout(() => { document.body.append(box); say(tutup); }, 86400000 - (w.getTime() % 86400000));
+        return box.remove();
+      }
       say("Anda belum menyelesaikan SKD PART " + part + ". Selesaikan pretest, modul, video, dan posttest di LMS, lalu muat ulang halaman ini.");
     } catch (e) { say("Gagal memeriksa status: " + e.message); }
   }
