@@ -413,8 +413,9 @@ async function startT(){const nm=$('#nm').value.trim(),tk=$('#tk').value.trim();
  if(sc&&sc.start_at){const n=Date.now(),a=new Date(sc.start_at).getTime(),b=sc.end_at?new Date(sc.end_at).getTime():0;
   if(n<a){home();$('#e').textContent='Ujian belum dimulai. Jadwal: '+fD(a)+', pukul '+fT(a)+'.';return}
   if(b&&n>b){home();$('#e').textContent='Sesi ujian sudah ditutup (berakhir '+fD(b)+', pukul '+fT(b)+').';return}}
+ const eL=window.verifikasiLms?await window.verifikasiLms():null;
  const{data:s,error}=await sb.rpc('start_exam',{p_token:tk});
- if(error){home();$('#e').textContent=error.message;return}
+ if(error){home();$('#e').textContent=eL||error.message;return}
  const{data:sk}=await sb.rpc('sim_keys',{p_token:tk});
  T={s,nm,qs:s.qs,a:{},i:0,end:Date.now()+s.dur*60000,done:false,busy:false,sim:!!sk,keys:sk||null};if(T.sim)MUS.go();
  $('#test').hidden=false;A.hidden=true;paint();clearInterval(pinger);pinger=setInterval(pingT,15000);tick=setInterval(()=>{const l=T.end-Date.now();if(l<=0)return finish();const e=$('#tm');if(e)e.textContent=fmt(l)},500)}

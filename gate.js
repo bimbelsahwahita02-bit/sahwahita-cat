@@ -71,6 +71,14 @@ load().then(() => {
     } catch (e) { say("Gagal memeriksa status: " + e.message); }
   }
 
+  // dipanggil CAT sebelum ujian dimulai; server CAT yang memutuskan
+  window.verifikasiLms = async () => {
+    const { data } = await db.auth.getSession();
+    if (!data.session) return "Masuk dulu dengan akun LMS (muat ulang halaman).";
+    const { error } = await sb.rpc("verifikasi_lms", { p_jwt: data.session.access_token });
+    return error ? error.message : null;
+  };
+
   q("#gForm").onsubmit = async (e) => {
     e.preventDefault();
     const { error } = await db.auth.signInWithPassword({ email: q("#gEmail").value.trim(), password: q("#gPass").value });
