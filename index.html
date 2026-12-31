@@ -417,7 +417,7 @@ async function startT(){const nm=$('#nm').value.trim(),tk=$('#tk').value.trim();
  const{data:s,error}=await sb.rpc('start_exam',{p_token:tk});
  if(error){home();$('#e').textContent=eL||error.message;return}
  const{data:sk}=await sb.rpc('sim_keys',{p_token:tk});
- T={s,nm,qs:s.qs,a:{},i:0,end:Date.now()+s.dur*60000,done:false,busy:false,sim:!!sk,keys:sk||null};if(T.sim)MUS.go();
+ T={s,nm,lms:s.type==='to'&&window.infoLms?window.infoLms():null,qs:s.qs,a:{},i:0,end:Date.now()+s.dur*60000,done:false,busy:false,sim:!!sk,keys:sk||null};if(T.sim)MUS.go();
  $('#test').hidden=false;A.hidden=true;paint();clearInterval(pinger);pinger=setInterval(pingT,15000);tick=setInterval(()=>{const l=T.end-Date.now();if(l<=0)return finish();const e=$('#tm');if(e)e.textContent=fmt(l)},500)}
 const fmt=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return[Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(n=>String(n).padStart(2,'0')).join(':')};
 const FSE=document.documentElement,fsOK=!!(FSE.requestFullscreen||FSE.webkitRequestFullscreen),fsOn=()=>document.fullscreenElement||document.webkitFullscreenElement;
@@ -461,7 +461,8 @@ async function finish(){if(!T||T.busy||T.done)return;T.busy=true;MUS.stop();clea
  $('#test').innerHTML=`<div class="stage">${HDR()}<div class="qa" style="text-align:center;display:flex;flex-direction:column;justify-content:center"><div style="color:var(--mu)">${esc(T.nm)} · ${esc(T.s.name)}</div><div>Total Skor</div><div class="big">${tot}</div>${r.rank?`<div style="margin:6px 0">Peringkat Anda: <b>${r.rank}</b> dari ${r.n} peserta yang sudah selesai</div>`:''}
  <div class="res" style="grid-template-columns:repeat(${subs.length},1fr)">${subs.map(k=>`<div><b>${NM[k]}</b><div class="big" style="font-size:40px">${sc[k]}</div>${k==='umum'?`<small>${T.qs.length} soal · maks ${T.qs.length*5}</small>`:`<small>PG ${pgx[k]} · maks ${MAXS[k]}</small><div class="${sc[k]>=pgx[k]?'pass':'fail'}">${sc[k]>=pgx[k]?'Di atas PG':'Di bawah PG'}</div>`}</div>`).join('')}</div>
  <h2 class="${ok?'pass':'fail'}">${subs[0]==='umum'?'Ujian Selesai':ok?'Lulus (Selamat Anda Lulus)':'Belum Lulus (Silahkan dicoba lagi sampai lulus)'}</h2>
- ${r.pending?'<p>Nilai tersimpan di perangkat ini dan dikirim otomatis saat internet tersambung.</p>':''}<div>${r.keys?'<button onclick="review()">Lihat Jawaban Benar dan Pembahasan</button> ':''}<button class="s" onclick="closeT()">Kembali</button></div></div></div>`;T.rh=$('#test').innerHTML}
+ ${r.pending?'<p>Nilai tersimpan di perangkat ini dan dikirim otomatis saat internet tersambung.</p>':''}<p id="lmsSt"></p><div>${r.keys?'<button onclick="review()">Lihat Jawaban Benar dan Pembahasan</button> ':''}<button class="s" onclick="closeT()">Kembali</button></div></div></div>`;T.rh=$('#test').innerHTML;if(T.lms&&!r.pending&&window.laporLms)tandaiLms(T)}
+async function tandaiLms(t){const ok=await window.laporLms(t.lms),el=$('#lmsSt');if(T!==t||!el)return;el.innerHTML=ok?'✅ Try out SKD PART '+t.lms.part+' sudah tercentang di LMS.':'⚠️ Centang di LMS belum terkirim. Biarkan CAT terbuka dengan internet tersambung, atau buka lagi nanti di perangkat ini.';T.rh=$('#test').innerHTML}
 function review(){const{qs,a,keys}=T,bst=(k,i)=>subOf(i)==='tkp'?Object.keys(qs[i].o).sort((x,y)=>((k.p||{})[y]||0)-((k.p||{})[x]||0))[0]:k.k;
  $('#test').innerHTML=`<div class="stage"><div class="bar"><img src="${BANNER}" alt=""><b>Jawaban Benar dan Pembahasan</b><button class="s" onclick="$('#test').innerHTML=T.rh">◀ Kembali ke skor</button></div><div class="qa">${qs.map((q,i)=>{const k=keys[i]||{},b=bst(k,i),u=a[i],t=subOf(i)==='tkp';return`<div class="card" style="margin:.6em 0"><div class="qt"><b style="color:var(--g)">${NM[subOf(i)]} · No. ${i+1}</b><br>${rich(q.q)}</div>${Object.keys(q.o).map(c=>`<div style="padding:.4em .7em;margin:.3em 0;border-radius:8px;border:1px solid ${c===b?'#2e9b43':c===u?'#e53935':'var(--ln)'};${c===b?'background:#e6f4ea;':c===u?'background:#fdecea;':''}"><b>${c}.</b> ${rich(q.o[c])}${t&&(k.p||{})[c]?` <small>(${k.p[c]} poin)</small>`:''}${c===u?' <small>← jawaban Anda</small>':''}${c===b?' <small class="pass">✔ jawaban terbaik/benar</small>':''}</div>`).join('')}<div style="margin-top:.6em;color:var(--mu)"><b>Jawaban Anda:</b> ${u||'Tidak dijawab'} · <b>Kunci:</b> ${b||'-'}<br><b>Pembahasan:</b> ${esc(k.e)||'Belum ada pembahasan pada file soal.'}</div></div>`}).join('')}</div></div>`}
 function closeT(){MUS.stop();if(T&&T.gratis)return location.reload();const n=T&&T.nas;$('#test').hidden=true;A.hidden=false;T=null;n?nasPublic(n.slug):home()}
@@ -1106,8 +1107,8 @@ function simScore(){const subs=[],sc={};T.qs.forEach((q,i)=>{const s=subOf(i),k=
  return{sc,subs,keys:T.keys,ok:subs.every(s=>sc[s]>=PG[s]),tot:subs.reduce((n,s)=>n+sc[s],0)}}
 async function simSubmit(){const arg={p_sid:T.s.id,p_nm:T.nm,p_ans:T.a,p_aid:T.s.aid||null};
  if(navigator.onLine){const{data,error}=await sb.rpc('submit_exam',arg);if(!error)return{...data,keys:T.keys}}
- await kv('put','q:'+(arg.p_aid||Date.now()),{uid:me.id,arg});return{...simScore(),pending:true}}
-async function simFlush(){if(!me||!navigator.onLine)return;for(const k of (await kv('getAllKeys'))||[]){if(!String(k).startsWith('q:'))continue;const x=await kv('get',k);if(!x||x.uid!==me.id)continue;const{error}=await sb.rpc('submit_exam',x.arg);if(!error)await kv('delete',k);else console.warn('kirim tertunda',error.message)}}
+ await kv('put','q:'+(arg.p_aid||Date.now()),{uid:me.id,arg,lms:T.lms});return{...simScore(),pending:true}}
+async function simFlush(){if(!me||!navigator.onLine)return;for(const k of (await kv('getAllKeys'))||[]){if(!String(k).startsWith('q:'))continue;const x=await kv('get',k);if(!x||x.uid!==me.id)continue;const{error}=await sb.rpc('submit_exam',x.arg);if(!error){if(x.lms&&window.laporLms)await window.laporLms(x.lms);await kv('delete',k)}else console.warn('kirim tertunda',error.message)}}
 addEventListener('online',simFlush);
 function simBest(i){const q=T.qs[i],k=(T.keys||{})[i]||{};return subOf(i)==='tkp'?Object.keys(q.o).sort((x,y)=>((k.p||{})[y]||0)-((k.p||{})[x]||0))[0]:k.k}
 function simOpt(i,c){const u=T.a[i],b=simBest(i);let t='cursor:default;';if(c===b)t+='background:#2e9b43;border-color:#2e9b43;color:#fff;';else if(c===u)t+='background:#e53935;border-color:#e53935;color:#fff;';else t+='opacity:.55;';return'style="'+t+'"'}
@@ -1342,5 +1343,5 @@ async function editQ(pid,i){
   d.remove();admin()}}
 
 const LQ=new URLSearchParams(location.search).get('live'),NLQ=new URLSearchParams(location.search).get('nlive');NLQ?liveView(NLQ,'nas_live_board'):LQ?liveView(LQ):new URLSearchParams(location.search).has('jadwal')?jadwalView(new URLSearchParams(location.search).get('jadwal')):NQ?nasPublic(NQ):UQ?ujiPublic():GQ?gratisPublic():new URLSearchParams(location.search).get('glive')?liveView(new URLSearchParams(location.search).get('glive'),'gratis_board'):boot();
-</script><script src="gate.js"></script>
+</script><script src="gate.js?v=2"></script>
 </body></html>

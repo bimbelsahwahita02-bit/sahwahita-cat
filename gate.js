@@ -18,6 +18,7 @@ box.innerHTML = `<div style="background:#fff;color:#111;border-radius:14px;paddi
 const params = new URLSearchParams(location.search);
 const publik = ["nasional", "gratis", "uji", "glive", "live", "nlive", "jadwal"].some((k) => params.has(k));
 let bebas = false, masukCat = false;
+let hariIni = null; // { uid, part, dijawab } peserta LMS yang sudah lolos gembok hari ini
 // layar kunci hanya muncul kalau ada akun CAT yang login di halaman non-publik
 const pasang = () => { if (masukCat && !bebas && !publik) document.body.append(box); else box.remove(); };
 const buka = () => { bebas = true; pasang(); };
@@ -71,12 +72,37 @@ load().then(() => {
       const s = await run(db.rpc("belajar_status", { p_part: part }));
       if (s.post !== null) {
         // tutup lagi tepat tengah malam WITA, sama seperti LMS
-        setTimeout(() => { bebas = false; pasang(); say(tutup); }, 86400000 - (w.getTime() % 86400000));
+        setTimeout(() => { bebas = false; hariIni = null; pasang(); say(tutup); }, 86400000 - (w.getTime() % 86400000));
+        const jadwal = parts.filter((p) => p.part === part).pop();
+        hariIni = { uid: data.session.user.id, part, dijawab: (jadwal && jadwal.jumlah_soal) || 110 };
         return buka();
       }
       say("Anda belum menyelesaikan SKD PART " + part + ". Selesaikan pretest, modul, video, dan posttest di LMS, lalu muat ulang halaman ini.");
     } catch (e) { say("Gagal memeriksa status: " + e.message); }
   }
+
+  /* Centang try out di LMS: hanya setelah CAT menerima jawaban dan mengeluarkan nilai.
+     Yang gagal terkirim disimpan di perangkat dan dicoba lagi. */
+  const ANTRE = "lapor-lms";
+  const antre = () => { try { return JSON.parse(localStorage.getItem(ANTRE)) || []; } catch (e) { return []; } };
+  const simpan = (a) => { try { localStorage.setItem(ANTRE, JSON.stringify(a)); } catch (e) {} };
+  const sama = (a, b) => a.uid === b.uid && a.part === b.part;
+  async function kirim(item) {
+    const { data } = await db.auth.getSession();
+    if (!data.session || data.session.user.id !== item.uid) return false;
+    const { error } = await db.from("jawaban_tryout").upsert({ user_id: item.uid, part: item.part, dijawab: item.dijawab });
+    if (error) { console.warn("lapor LMS", error.message); return false; }
+    simpan(antre().filter((x) => !sama(x, item)));
+    return true;
+  }
+  const kirimTertunda = async () => { for (const item of antre()) await kirim(item).catch(() => {}); };
+  window.infoLms = () => hariIni && { ...hariIni };
+  window.laporLms = async (item) => {
+    simpan(antre().filter((x) => !sama(x, item)).concat(item));
+    try { return await kirim(item); } catch (e) { return false; }
+  };
+  addEventListener("online", kirimTertunda);
+  kirimTertunda();
 
   // dipanggil CAT sebelum ujian dimulai; server CAT yang memutuskan
   window.verifikasiLms = async () => {
