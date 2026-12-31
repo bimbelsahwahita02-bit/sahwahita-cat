@@ -17,12 +17,16 @@ box.innerHTML = `<div style="background:#fff;color:#111;border-radius:14px;paddi
 <p><a id="gLms" target="_blank" rel="noopener">Buka LMS</a> · <a href="#" id="gOut">Ganti akun</a> · <a href="#" id="gBack">Kembali ke halaman awal</a></p></div>`;
 const params = new URLSearchParams(location.search);
 const publik = ["nasional", "gratis", "uji", "glive", "live", "nlive", "jadwal"].some((k) => params.has(k));
-let bebas = false, masukCat = false;
+let bebas = false, masukCat = false, izin = false; // izin: dibebaskan admin dari syarat LMS
 let hariIni = null; // { uid, part, dijawab } peserta LMS yang sudah lolos gembok hari ini
 // layar kunci hanya muncul kalau ada akun CAT yang login di halaman non-publik
-const pasang = () => { if (masukCat && !bebas && !publik) document.body.append(box); else box.remove(); };
+const pasang = () => { if (masukCat && !bebas && !izin && !publik) document.body.append(box); else box.remove(); };
 const buka = () => { bebas = true; pasang(); };
-sb.auth.onAuthStateChange((_, session) => { masukCat = !!session; pasang(); });
+sb.auth.onAuthStateChange((_, session) => {
+  masukCat = !!session; if (!session) izin = false; pasang();
+  // ditunda: memanggil database langsung di dalam callback auth bisa macet
+  if (session) setTimeout(async () => { const { data } = await sb.rpc("saya_bebas"); izin = data === true; pasang(); }, 0);
+});
 const q = (s) => box.querySelector(s), say = (t) => { q("#gMsg").textContent = t; };
 q("#gLms").href = "https://lms.sahwahita.com";
 
@@ -106,6 +110,7 @@ load().then(() => {
 
   // dipanggil CAT sebelum ujian dimulai; server CAT yang memutuskan
   window.verifikasiLms = async () => {
+    if (izin) return null;
     const { data } = await db.auth.getSession();
     if (!data.session) return "Masuk dulu dengan akun LMS (muat ulang halaman).";
     const { error } = await sb.rpc("verifikasi_lms", { p_jwt: data.session.access_token });
