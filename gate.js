@@ -1,4 +1,5 @@
-/* gate.js — CAT hanya terbuka setelah pembelajaran di LMS selesai (admin bebas). */
+/* gate.js — peserta reguler yang sudah login CAT baru bisa lanjut setelah pembelajaran di LMS selesai (admin bebas).
+   Halaman login dan link publik (Nasional, Gratis, Uji Coba, livescore, jadwal) terbuka untuk umum. */
 (() => {
 "use strict";
 const AWAL = { tanggal: "2026-12-31", part: 40 };
@@ -13,8 +14,14 @@ box.innerHTML = `<div style="background:#fff;color:#111;border-radius:14px;paddi
 <form id="gForm"><input id="gEmail" type="email" required placeholder="Email LMS" style="width:100%;box-sizing:border-box;padding:12px;margin:5px 0;font-size:16px">
 <input id="gPass" type="password" required placeholder="Kata sandi" style="width:100%;box-sizing:border-box;padding:12px;margin:5px 0;font-size:16px">
 <button style="width:100%;padding:12px;margin-top:8px;font-size:16px;background:#0f2a4a;color:#fff;border:0;border-radius:8px">Masuk</button></form>
-<p><a id="gLms" target="_blank" rel="noopener">Buka LMS</a> · <a href="#" id="gOut">Ganti akun</a></p></div>`;
-document.body.append(box);
+<p><a id="gLms" target="_blank" rel="noopener">Buka LMS</a> · <a href="#" id="gOut">Ganti akun</a> · <a href="#" id="gBack">Kembali ke halaman awal</a></p></div>`;
+const params = new URLSearchParams(location.search);
+const publik = ["nasional", "gratis", "uji", "glive", "live", "nlive", "jadwal"].some((k) => params.has(k));
+let bebas = false, masukCat = false;
+// layar kunci hanya muncul kalau ada akun CAT yang login di halaman non-publik
+const pasang = () => { if (masukCat && !bebas && !publik) document.body.append(box); else box.remove(); };
+const buka = () => { bebas = true; pasang(); };
+sb.auth.onAuthStateChange((_, session) => { masukCat = !!session; pasang(); });
 const q = (s) => box.querySelector(s), say = (t) => { q("#gMsg").textContent = t; };
 q("#gLms").href = "https://lms.sahwahita.com";
 
@@ -30,7 +37,7 @@ const HASH = "e4d80d6e5f2f58b45c92217fd8c71e1dcd3541053786cb28920b27de06cdff0e";
         history.replaceState(null, "", location.pathname + location.search);
       }
     }
-    if (localStorage.getItem("gate-admin") === HASH) box.remove();
+    if (localStorage.getItem("gate-admin") === HASH) buka();
   } catch (e) {}
 })();
 
@@ -51,7 +58,7 @@ load().then(() => {
     say("Memeriksa status belajar…");
     try {
       const me = await run(db.from("profiles").select("role").eq("id", data.session.user.id).single());
-      if (me.role === "admin") return box.remove();
+      if (me.role === "admin") return buka();
       let now = Date.now();
       try { const r = await fetch(location.pathname, { method: "HEAD", cache: "no-store" }); now = Date.parse(r.headers.get("date")) || now; } catch (e) {}
       const w = new Date(now + 8 * 3600000); // WITA, baca dengan getUTC*
@@ -64,8 +71,8 @@ load().then(() => {
       const s = await run(db.rpc("belajar_status", { p_part: part }));
       if (s.post !== null) {
         // tutup lagi tepat tengah malam WITA, sama seperti LMS
-        setTimeout(() => { document.body.append(box); say(tutup); }, 86400000 - (w.getTime() % 86400000));
-        return box.remove();
+        setTimeout(() => { bebas = false; pasang(); say(tutup); }, 86400000 - (w.getTime() % 86400000));
+        return buka();
       }
       say("Anda belum menyelesaikan SKD PART " + part + ". Selesaikan pretest, modul, video, dan posttest di LMS, lalu muat ulang halaman ini.");
     } catch (e) { say("Gagal memeriksa status: " + e.message); }
@@ -86,6 +93,7 @@ load().then(() => {
     cek();
   };
   q("#gOut").onclick = async (e) => { e.preventDefault(); await db.auth.signOut({ scope: "local" }); location.reload(); };
+  q("#gBack").onclick = async (e) => { e.preventDefault(); await sb.auth.signOut({ scope: "local" }); location.reload(); };
   cek();
 }).catch(() => say("Gagal memuat. Periksa internet lalu muat ulang."));
 })();
